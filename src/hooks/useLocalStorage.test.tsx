@@ -19,4 +19,21 @@ describe('useLocalStorage', () => {
     expect(second.result.current.getWordProgress('w1-1')?.score).toBe(88);
     expect(second.result.current.progress.streakDays).toBe(1);
   });
+
+  test('advances to the next week without exceeding the vocabulary limit', () => {
+    const hook = renderHook(() => useLocalStorage());
+
+    act(() => {
+      hook.result.current.advanceWeek(40);
+    });
+
+    expect(hook.result.current.progress.currentWeek).toBe(2);
+
+    act(() => {
+      hook.result.current.setProgress((prev) => ({ ...prev, currentWeek: 40 }));
+      hook.result.current.advanceWeek(40);
+    });
+
+    expect(hook.result.current.progress.currentWeek).toBe(40);
+  });
 });

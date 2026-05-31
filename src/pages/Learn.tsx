@@ -26,6 +26,8 @@ function getWeekWords(week: number): Word[] {
   return VOCABULARY_DATA.filter((w) => w.week === week).slice(0, 5);
 }
 
+const MAX_WEEK = Math.max(...VOCABULARY_DATA.map((word) => word.week));
+
 /* ------------------------------------------------------------------ */
 /*  Main Component                                                      */
 /* ------------------------------------------------------------------ */
@@ -33,7 +35,7 @@ export default function Learn() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const auth = useAuth();
-  const { progress, markWordLearned } = useLocalStorage();
+  const { progress, markWordLearned, advanceWeek } = useLocalStorage();
   const speech = useSpeech();
 
   // Current week's 5 words
@@ -188,8 +190,22 @@ export default function Learn() {
     if (currentWord && scoreResult) {
       markWordLearned(currentWord.id, scoreResult.score);
     }
+    if (
+      scoreResult &&
+      currentWordIndex >= currentWords.length - 1
+    ) {
+      advanceWeek(MAX_WEEK);
+    }
     navigate('/');
-  }, [navigate, currentWord, scoreResult, markWordLearned]);
+  }, [
+    navigate,
+    currentWord,
+    scoreResult,
+    markWordLearned,
+    currentWordIndex,
+    currentWords.length,
+    advanceWeek,
+  ]);
 
   /* ---- Guard against missing data ---- */
   if (!currentWord) {

@@ -139,6 +139,16 @@ export function useLocalStorage() {
     [setProgress]
   );
 
+  const advanceWeek = useCallback(
+    (maxWeek: number) => {
+      setProgress((prev) => ({
+        ...prev,
+        currentWeek: Math.min(prev.currentWeek + 1, maxWeek),
+      }));
+    },
+    [setProgress]
+  );
+
   const getWordProgress = useCallback(
     (wordId: string): WordProgress | undefined => {
       return progress.words.find((w) => w.wordId === wordId);
@@ -152,6 +162,7 @@ export function useLocalStorage() {
     markWordLearned,
     resetProgress,
     updateSettings,
+    advanceWeek,
     getWordProgress,
   };
 }
