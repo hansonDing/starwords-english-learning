@@ -1,6 +1,17 @@
 import { Link, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
-import { Rocket, Lock, Star, ChevronRight } from 'lucide-react';
+import {
+  BookOpen,
+  ChevronRight,
+  Flame,
+  GraduationCap,
+  Lock,
+  Medal,
+  Rocket,
+  Sparkles,
+  Star,
+  Trophy,
+} from 'lucide-react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { VOCABULARY_DATA, ACHIEVEMENTS } from '@/data/wordData';
 import { appAsset } from '@/lib/assets';
@@ -16,6 +27,15 @@ const cardGradients = [
   'linear-gradient(135deg, #F472B6, #F9A8D4)',
   'linear-gradient(135deg, #FFD700, #FCD34D)',
 ];
+
+const achievementIcons = {
+  Sparkles,
+  Trophy,
+  Medal,
+  BookOpen,
+  GraduationCap,
+  Flame,
+} as const;
 
 export default function Home() {
   const navigate = useNavigate();
@@ -264,27 +284,38 @@ export default function Home() {
           className="flex items-center gap-3 mb-6"
         >
           {unlockedAchievements.map((achievement, i) => (
-            <motion.div
-              key={achievement.id}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{
-                delay: 2.1 + i * 0.1,
-                duration: 0.3,
-                ease: SPRING_EASE,
-              }}
-              className="relative group"
-            >
-              <img
-                src={achievement.icon}
-                alt={achievement.name}
-                className="w-10 h-10 object-contain"
-              />
-              {/* Tooltip */}
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-space-navy border border-nebula-purple/30 text-soft-white text-xs font-noto-sc whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                {achievement.name}
-              </div>
-            </motion.div>
+            (() => {
+              const Icon =
+                achievementIcons[
+                  achievement.icon as keyof typeof achievementIcons
+                ] ?? Star;
+
+              return (
+                <motion.div
+                  key={achievement.id}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{
+                    delay: 2.1 + i * 0.1,
+                    duration: 0.3,
+                    ease: SPRING_EASE,
+                  }}
+                  className="relative group"
+                >
+                  <div className="w-10 h-10 rounded-full bg-star-gold/15 border border-star-gold/40 flex items-center justify-center shadow-[0_0_16px_rgba(255,215,0,0.22)]">
+                    <Icon
+                      size={22}
+                      className="text-star-gold"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  {/* Tooltip */}
+                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-space-navy border border-nebula-purple/30 text-soft-white text-xs font-noto-sc whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                    {achievement.name}
+                  </div>
+                </motion.div>
+              );
+            })()
           ))}
           {totalUnlocked > 3 && (
             <Link
