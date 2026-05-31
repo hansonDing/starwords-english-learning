@@ -18,9 +18,13 @@ interface Blank {
   status: BlankStatus;
 }
 
-export default function SpellingChallenge({ words, onComplete: _onComplete, voiceSpeed = 0.8 }: SpellingChallengeProps) {
+function createBlanks(word?: Word): Blank[] {
+  return word?.word.split('').map(() => ({ letter: '', status: 'empty' as BlankStatus })) ?? [];
+}
+
+export default function SpellingChallenge({ words, onComplete, voiceSpeed = 0.8 }: SpellingChallengeProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [blanks, setBlanks] = useState<Blank[]>([]);
+  const [blanks, setBlanks] = useState<Blank[]>(() => createBlanks(words[0]));
   const [currentSlot, setCurrentSlot] = useState(0);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -30,48 +34,21 @@ export default function SpellingChallenge({ words, onComplete: _onComplete, voic
   const [showComplete, setShowComplete] = useState(false);
   const [shake, setShake] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isPlayingRef = useRef(false);
 
   const currentWord = words[currentIndex];
 
-  // Initialize blanks for current word
-  useEffect(() => {
-    if (currentWord) {
-      setBlanks(
-        currentWord.word.split('').map(() => ({ letter: '', status: 'empty' as BlankStatus }))
-      );
-      setCurrentSlot(0);
-      setIsCorrect(null);
-      setHintUsed(false);
-      setHintCooldown(false);
-      // Auto-play after a short delay
-      const timer = setTimeout(() => {
-        playWord();
-      }, 600);
-      return () => clearTimeout(timer);
-    }
-  }, [currentIndex, currentWord]);
-
-  // Physical keyboard support
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isCorrect !== null || !currentWord) return;
-
-      const key = e.key.toUpperCase();
-      if (/^[A-Z]$/.test(key)) {
-        handleKeyPress(key);
-      } else if (e.key === 'Backspace') {
-        handleBackspace();
-      } else if (e.key === 'Enter') {
-        handleSubmit();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [blanks, currentSlot, isCorrect, currentWord]);
+  const resetAnswerState = useCallback((word?: Word) => {
+    setBlanks(createBlanks(word));
+    setCurrentSlot(0);
+    setIsCorrect(null);
+    setHintUsed(false);
+    setHintCooldown(false);
+  }, []);
 
   const playWord = useCallback(() => {
-    if (!currentWord || isPlaying) return;
+    if (!currentWord || isPlayingRef.current) return;
+    isPlayingRef.current = true;
     setIsPlaying(true);
 
     const utterance = new SpeechSynthesisUtterance(currentWord.word);
@@ -79,12 +56,18 @@ export default function SpellingChallenge({ words, onComplete: _onComplete, voic
     utterance.rate = voiceSpeed;
     utterance.pitch = 1.1;
     utterance.volume = 1;
-    utterance.onend = () => setIsPlaying(false);
-    utterance.onerror = () => setIsPlaying(false);
+    utterance.onend = () => {
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+    };
+    utterance.onerror = () => {
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+    };
 
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
-  }, [currentWord, isPlaying, voiceSpeed]);
+  }, [currentWord, voiceSpeed]);
 
   const handleKeyPress = useCallback((letter: string) => {
     if (isCorrect !== null) return;
@@ -133,7 +116,7 @@ export default function SpellingChallenge({ words, onComplete: _onComplete, voic
     setHintUsed(true);
     setHintCooldown(true);
     setTimeout(() => setHintCooldown(false), 3000);
-  }, [blanks, currentSlot, isCorrect, hintUsed, hintCooldown, currentWord]);
+  }, [blanks, isCorrect, hintUsed, hintCooldown, currentWord]);
 
   const handleSubmit = useCallback(() => {
     if (!currentWord || isCorrect !== null) return;
@@ -163,24 +146,59 @@ export default function SpellingChallenge({ words, onComplete: _onComplete, voic
 
     const score = correct ? (hintUsed ? 10 : 20) : 0;
     const newResult = { word: currentWord.word, correct, score };
-    setResults((prev) => [...prev, newResult]);
+    const nextResults = [...results, newResult];
+    setResults(nextResults);
 
     if (currentIndex >= words.length - 1) {
+      onComplete(nextResults);
       setTimeout(() => setShowComplete(true), 2000);
     }
-  }, [blanks, currentWord, isCorrect, currentIndex, words.length, hintUsed]);
+  }, [blanks, currentWord, isCorrect, currentIndex, words.length, hintUsed, onComplete, results]);
 
   const handleNext = useCallback(() => {
     if (currentIndex < words.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
+      const nextIndex = currentIndex + 1;
+      resetAnswerState(words[nextIndex]);
+      setCurrentIndex(nextIndex);
+    } else {
+      setShowComplete(true);
     }
-  }, [currentIndex, words.length]);
+  }, [currentIndex, resetAnswerState, words]);
 
   const handleRestart = useCallback(() => {
     setCurrentIndex(0);
+    resetAnswerState(words[0]);
     setResults([]);
     setShowComplete(false);
-  }, []);
+  }, [resetAnswerState, words]);
+
+  // Auto-play the current word after it appears.
+  useEffect(() => {
+    if (!currentWord) return;
+    const timer = setTimeout(() => {
+      playWord();
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [currentWord, playWord]);
+
+  // Physical keyboard support
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isCorrect !== null || !currentWord) return;
+
+      const key = e.key.toUpperCase();
+      if (/^[A-Z]$/.test(key)) {
+        handleKeyPress(key);
+      } else if (e.key === 'Backspace') {
+        handleBackspace();
+      } else if (e.key === 'Enter') {
+        handleSubmit();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCorrect, currentWord, handleKeyPress, handleBackspace, handleSubmit]);
 
   if (words.length === 0) {
     return (

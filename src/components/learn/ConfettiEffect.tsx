@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { stableRandom, stableRange } from '@/lib/stableRandom';
 
 interface ConfettiPiece {
   id: number;
@@ -19,14 +20,14 @@ const ConfettiEffect = memo(function ConfettiEffect() {
   const pieces = useMemo<ConfettiPiece[]>(() => {
     return Array.from({ length: 80 }, (_, i) => ({
       id: i,
-      x: Math.random() * 100,
-      startX: (Math.random() - 0.5) * 200,
-      rotation: Math.random() * 720 - 360,
-      duration: 3 + Math.random() * 3,
-      delay: Math.random() * 0.8,
-      size: 6 + Math.random() * 10,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
-      shape: Math.random() > 0.5 ? 'rect' : 'star' as const,
+      x: stableRange(i + 1, 0, 100),
+      startX: stableRange(i + 101, -100, 100),
+      rotation: stableRange(i + 201, -360, 360),
+      duration: stableRange(i + 301, 3, 6),
+      delay: stableRange(i + 401, 0, 0.8),
+      size: stableRange(i + 501, 6, 16),
+      color: COLORS[Math.floor(stableRandom(i + 601) * COLORS.length)],
+      shape: stableRandom(i + 701) > 0.5 ? 'rect' : 'star' as const,
     }));
   }, []);
 

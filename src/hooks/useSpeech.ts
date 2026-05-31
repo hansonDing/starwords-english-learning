@@ -166,7 +166,7 @@ export function useSpeech(): SpeechHook {
       setError('启动录音失败');
       setState('idle');
     }
-  }, [isSupported]);
+  }, [browserName, isSupported]);
 
   /* ---- STT：停止录音 ---- */
   const stopListening = useCallback(() => {

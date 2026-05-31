@@ -1,7 +1,9 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import type { LearningProgress, WordProgress } from '@/types';
 
 const STORAGE_KEY = 'starwords-progress';
+const listeners = new Set<() => void>();
+let progressSnapshot: LearningProgress | null = null;
 
 export const DEFAULT_PROGRESS: LearningProgress = {
   currentWeek: 1,
@@ -38,24 +40,40 @@ function saveProgress(progress: LearningProgress): void {
   }
 }
 
-export function useLocalStorage() {
-  const [progress, setProgressState] = useState<LearningProgress>(loadProgress);
+function getProgressSnapshot(): LearningProgress {
+  if (progressSnapshot === null) {
+    progressSnapshot = loadProgress();
+  }
+  return progressSnapshot;
+}
 
-  // Persist whenever progress changes
-  useEffect(() => {
-    saveProgress(progress);
-  }, [progress]);
+function setProgressSnapshot(progress: LearningProgress): void {
+  progressSnapshot = { ...progress };
+  saveProgress(progressSnapshot);
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useLocalStorage() {
+  const progress = useSyncExternalStore(
+    subscribe,
+    getProgressSnapshot,
+    () => DEFAULT_PROGRESS
+  );
 
   const setProgress = useCallback((updater: LearningProgress | ((prev: LearningProgress) => LearningProgress)) => {
-    setProgressState((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      return { ...next };
-    });
+    const prev = getProgressSnapshot();
+    const next = typeof updater === 'function' ? updater(prev) : updater;
+    setProgressSnapshot(next);
   }, []);
 
   const markWordLearned = useCallback(
     (wordId: string, score: number) => {
-      setProgressState((prev) => {
+      setProgress((prev) => {
         const existingIndex = prev.words.findIndex((w) => w.wordId === wordId);
         const now = new Date().toISOString();
         let newWords: WordProgress[];
@@ -104,21 +122,21 @@ export function useLocalStorage() {
         };
       });
     },
-    []
+    [setProgress]
   );
 
   const resetProgress = useCallback(() => {
-    setProgressState({ ...DEFAULT_PROGRESS });
+    setProgressSnapshot({ ...DEFAULT_PROGRESS });
   }, []);
 
   const updateSettings = useCallback(
     (settings: Partial<LearningProgress['settings']>) => {
-      setProgressState((prev) => ({
+      setProgress((prev) => ({
         ...prev,
         settings: { ...prev.settings, ...settings },
       }));
     },
-    []
+    [setProgress]
   );
 
   const getWordProgress = useCallback(

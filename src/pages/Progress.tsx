@@ -8,6 +8,7 @@ import HistoryAccordion from '@/components/progress/HistoryAccordion';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useSpeech } from '@/hooks/useSpeech';
 import { VOCABULARY_DATA } from '@/data/wordData';
+import { stableRange } from '@/lib/stableRandom';
 // WordProgress type used implicitly via progress state
 
 export default function Progress() {
@@ -72,7 +73,7 @@ export default function Progress() {
   const dailyActivity = useMemo(() => {
     const days: number[] = [];
     for (let i = 0; i < 7; i++) {
-      days.push(Math.floor(Math.random() * 5));
+      days.push(Math.floor(stableRange(i + learnedCount + 1, 0, 5)));
     }
     days[6] = learnedCount; // Today = actual
     return days;

@@ -1,4 +1,4 @@
-import { useState, useCallback, createContext, useContext } from 'react';
+import { useCallback, createContext, useContext, useSyncExternalStore } from 'react';
 
 /* ------------------------------------------------------------------ */
 /*  User & Auth Types                                                  */
@@ -36,6 +36,8 @@ const AuthContext = createContext<AuthContextType | null>(null);
 /* ------------------------------------------------------------------ */
 const USERS_KEY = 'starwords_users';
 const CURRENT_USER_KEY = 'starwords_current_user';
+const listeners = new Set<() => void>();
+let currentUserSnapshot: User | null = null;
 
 function loadUsers(): User[] {
   try {
@@ -67,11 +69,33 @@ function saveCurrentUser(user: User | null) {
   }
 }
 
+function getCurrentUserSnapshot(): User | null {
+  if (currentUserSnapshot === null) {
+    currentUserSnapshot = loadCurrentUser();
+  }
+  return currentUserSnapshot;
+}
+
+function setCurrentUserSnapshot(user: User | null) {
+  currentUserSnapshot = user;
+  saveCurrentUser(user);
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 /* ------------------------------------------------------------------ */
 /*  Auth Hook                                                          */
 /* ------------------------------------------------------------------ */
 export function useAuth(): AuthContextType {
-  const [currentUser, setCurrentUser] = useState<User | null>(loadCurrentUser);
+  const currentUser = useSyncExternalStore(
+    subscribe,
+    getCurrentUserSnapshot,
+    () => null
+  );
 
   const login = useCallback((username: string, password: string): boolean => {
     const users = loadUsers();
@@ -79,8 +103,7 @@ export function useAuth(): AuthContextType {
       (u) => u.username === username && u.password === password
     );
     if (user) {
-      setCurrentUser(user);
-      saveCurrentUser(user);
+      setCurrentUserSnapshot(user);
       return true;
     }
     return false;
@@ -104,16 +127,14 @@ export function useAuth(): AuthContextType {
       };
       users.push(newUser);
       saveUsers(users);
-      setCurrentUser(newUser);
-      saveCurrentUser(newUser);
+      setCurrentUserSnapshot(newUser);
       return true;
     },
     []
   );
 
   const logout = useCallback(() => {
-    setCurrentUser(null);
-    saveCurrentUser(null);
+    setCurrentUserSnapshot(null);
   }, []);
 
   const updateUserScore = useCallback((score: number) => {
@@ -131,8 +152,7 @@ export function useAuth(): AuthContextType {
     saveUsers(updated);
     const updatedUser = updated.find((u) => u.id === currentUser?.id);
     if (updatedUser) {
-      setCurrentUser(updatedUser);
-      saveCurrentUser(updatedUser);
+      setCurrentUserSnapshot(updatedUser);
     }
   }, [currentUser]);
 

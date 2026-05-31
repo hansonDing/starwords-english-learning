@@ -91,7 +91,6 @@ export default function Learn() {
     // 注意：不要在这里调用 speech.resetTranscript()
     // 因为 speech 引用不稳定，会导致每次 render 都触发
     // 改在 handleNextWord 和 handleTryAgain 中手动调用
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWordIndex]);
 
   /* ---- Handlers ---- */
@@ -182,7 +181,7 @@ export default function Learn() {
       setScoreResult(null);
       setBrowserWarning(null);
     }
-  }, [currentWord, scoreResult, markWordLearned, currentWordIndex, currentWords.length]);
+  }, [currentWord, scoreResult, markWordLearned, currentWordIndex, currentWords.length, speech]);
 
   const handleGoHome = useCallback(() => {
     // Save progress if there's a score

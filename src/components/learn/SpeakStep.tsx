@@ -27,25 +27,18 @@ const SpeakStep = memo(function SpeakStep({
     prompts[Math.floor(Math.random() * prompts.length)]
   );
   const [recordingTime, setRecordingTime] = useState(0);
-  const [hasRecorded, setHasRecorded] = useState(false);
-
-  // Reset hasRecorded when word changes
-  useEffect(() => {
-    setHasRecorded(false);
-    setRecordingTime(0);
-  }, [word.id]);
+  const hasRecorded = !isRecording && transcript.length > 0;
 
   // Recording timer
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
     if (isRecording) {
-      setRecordingTime(0);
       interval = setInterval(() => {
         setRecordingTime((prev) => {
           if (prev >= 4) {
             // Auto stop at 5 seconds
             onStopRecording();
-            return 0;
+            return prev;
           }
           return prev + 1;
         });
@@ -54,19 +47,13 @@ const SpeakStep = memo(function SpeakStep({
     return () => clearInterval(interval);
   }, [isRecording, onStopRecording]);
 
-  // Handle recording completion
-  useEffect(() => {
-    if (!isRecording && transcript && transcript.length > 0) {
-      setHasRecorded(true);
-    }
-  }, [isRecording, transcript]);
-
   const handleMicPress = useCallback(() => {
     if (isRecording) {
       onStopRecording();
     } else if (hasRecorded) {
       onScore();
     } else {
+      setRecordingTime(0);
       onStartRecording();
     }
   }, [isRecording, hasRecorded, onStartRecording, onStopRecording, onScore]);

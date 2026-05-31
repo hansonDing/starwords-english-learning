@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ReviewCard from './ReviewCard';
@@ -40,22 +40,18 @@ export default function CardCarousel({ words }: CardCarouselProps) {
   const { progress } = useLocalStorage();
 
   // Filter words
-  const filteredWords = useState(() => {
+  const filteredWords = useMemo(() => {
     if (filter === 'all') return words;
     if (filter === 'week') return words.filter((w) => w.word.week === progress.currentWeek);
     if (filter === 'lastWeek') return words.filter((w) => w.word.week === progress.currentWeek - 1);
     if (filter === 'earlier') return words.filter((w) => w.word.week < progress.currentWeek - 1);
     return words;
-  })[0];
+  }, [filter, words, progress.currentWeek]);
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSwipeHint(false), 3000);
     return () => clearTimeout(timer);
   }, []);
-
-  useEffect(() => {
-    setCurrentIndex(0);
-  }, [filter]);
 
   const paginate = (newDirection: number) => {
     if (filteredWords.length === 0) return;
@@ -126,7 +122,11 @@ export default function CardCarousel({ words }: CardCarouselProps) {
         {filters.map((f) => (
           <button
             key={f.key}
-            onClick={() => setFilter(f.key)}
+            onClick={() => {
+              setFilter(f.key);
+              setCurrentIndex(0);
+              setFlippedCard(null);
+            }}
             className={`relative px-4 py-2 rounded-full font-noto-sc text-sm whitespace-nowrap transition-colors cursor-pointer ${
               filter === f.key ? 'text-white' : 'text-dark-gray hover:text-soft-white/70'
             }`}
