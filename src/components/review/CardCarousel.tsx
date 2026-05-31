@@ -5,6 +5,7 @@ import ReviewCard from './ReviewCard';
 import { useSpeech } from '@/hooks/useSpeech';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { Word } from '@/types';
+import { appAsset } from '@/lib/assets';
 
 interface LearnedWord {
   word: Word;
@@ -80,7 +81,7 @@ export default function CardCarousel({ words }: CardCarouselProps) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <img
-          src="/empty-state.png"
+          src={appAsset('/empty-state.png')}
           alt="No words"
           className="w-24 h-24 object-contain mb-4 opacity-50"
         />

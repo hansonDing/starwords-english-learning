@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Rocket, Lock, Star, ChevronRight } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { VOCABULARY_DATA, ACHIEVEMENTS } from '@/data/wordData';
+import { appAsset } from '@/lib/assets';
 
 // Animation config matching design.md easing curves
 const SPRING_EASE = [0.34, 1.56, 0.64, 1] as [number, number, number, number];
@@ -89,7 +90,7 @@ export default function Home() {
 
         {/* Mascot image */}
         <motion.img
-          src="/mascot-astro.png"
+          src={appAsset('/mascot-astro.png')}
           alt="StarWords mascot"
           className="w-48 h-48 md:w-56 md:h-56 lg:w-64 lg:h-64 object-contain relative z-10"
           animate={{ scale: [1, 1.03, 1] }}

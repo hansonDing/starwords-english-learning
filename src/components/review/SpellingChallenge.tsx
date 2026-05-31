@@ -4,6 +4,7 @@ import { Play, Check, X, RotateCcw, ArrowRight, Star } from 'lucide-react';
 import VirtualKeyboard from './VirtualKeyboard';
 import LetterBlanks from './LetterBlanks';
 import type { Word } from '@/types';
+import { appAsset } from '@/lib/assets';
 
 interface SpellingChallengeProps {
   words: Word[];
@@ -204,7 +205,7 @@ export default function SpellingChallenge({ words, onComplete, voiceSpeed = 0.8 
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <img
-          src="/empty-state.png"
+          src={appAsset('/empty-state.png')}
           alt="No words"
           className="w-24 h-24 object-contain mb-4 opacity-50"
         />

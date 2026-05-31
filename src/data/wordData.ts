@@ -1,4 +1,5 @@
 import type { Word, Achievement } from '@/types';
+import { appAsset } from '@/lib/assets';
 
 /* ------------------------------------------------------------------ */
 /*  词汇数据库 — 20 个与实物对应的常用名词                              */
@@ -16,8 +17,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我吃一个红苹果。',
     difficulty: 1,
     week: 1,
-    audioUrl: '/audio/w1-1.mp3',
-    imageUrl: '/images/words/apple.png',
+    audioUrl: appAsset('/audio/w1-1.mp3'),
+    imageUrl: appAsset('/images/words/apple.png'),
   },
   {
     id: 'w1-2',
@@ -28,8 +29,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我喜欢黄香蕉。',
     difficulty: 1,
     week: 1,
-    audioUrl: '/audio/w1-2.mp3',
-    imageUrl: '/images/words/banana.png',
+    audioUrl: appAsset('/audio/w1-2.mp3'),
+    imageUrl: appAsset('/images/words/banana.png'),
   },
   {
     id: 'w1-3',
@@ -40,8 +41,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '这个橙子很甜。',
     difficulty: 1,
     week: 1,
-    audioUrl: '/audio/w1-3.mp3',
-    imageUrl: '/images/words/orange.png',
+    audioUrl: appAsset('/audio/w1-3.mp3'),
+    imageUrl: appAsset('/images/words/orange.png'),
   },
   {
     id: 'w1-4',
@@ -52,8 +53,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我看见紫色的葡萄。',
     difficulty: 2,
     week: 1,
-    audioUrl: '/audio/w1-4.mp3',
-    imageUrl: '/images/words/grape.png',
+    audioUrl: appAsset('/audio/w1-4.mp3'),
+    imageUrl: appAsset('/images/words/grape.png'),
   },
   {
     id: 'w1-5',
@@ -64,8 +65,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '这个西瓜很大。',
     difficulty: 2,
     week: 1,
-    audioUrl: '/audio/w1-5.mp3',
-    imageUrl: '/images/words/watermelon.png',
+    audioUrl: appAsset('/audio/w1-5.mp3'),
+    imageUrl: appAsset('/images/words/watermelon.png'),
   },
 
   // ===== Week 2: 动物 Animal =====
@@ -78,8 +79,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '这只猫很可爱。',
     difficulty: 1,
     week: 2,
-    audioUrl: '/audio/w2-1.mp3',
-    imageUrl: '/images/words/cat.png',
+    audioUrl: appAsset('/audio/w2-1.mp3'),
+    imageUrl: appAsset('/images/words/cat.png'),
   },
   {
     id: 'w2-2',
@@ -90,8 +91,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '狗会跑。',
     difficulty: 1,
     week: 2,
-    audioUrl: '/audio/w2-2.mp3',
-    imageUrl: '/images/words/dog.png',
+    audioUrl: appAsset('/audio/w2-2.mp3'),
+    imageUrl: appAsset('/images/words/dog.png'),
   },
   {
     id: 'w2-3',
@@ -102,8 +103,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '这只蓝色的鸟会飞。',
     difficulty: 1,
     week: 2,
-    audioUrl: '/audio/w2-3.mp3',
-    imageUrl: '/images/words/bird.png',
+    audioUrl: appAsset('/audio/w2-3.mp3'),
+    imageUrl: appAsset('/images/words/bird.png'),
   },
   {
     id: 'w2-4',
@@ -114,8 +115,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '鱼会游泳。',
     difficulty: 1,
     week: 2,
-    audioUrl: '/audio/w2-4.mp3',
-    imageUrl: '/images/words/fish.png',
+    audioUrl: appAsset('/audio/w2-4.mp3'),
+    imageUrl: appAsset('/images/words/fish.png'),
   },
   {
     id: 'w2-5',
@@ -126,8 +127,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '兔子会跳。',
     difficulty: 2,
     week: 2,
-    audioUrl: '/audio/w2-5.mp3',
-    imageUrl: '/images/words/rabbit.png',
+    audioUrl: appAsset('/audio/w2-5.mp3'),
+    imageUrl: appAsset('/images/words/rabbit.png'),
   },
 
   // ===== Week 3: 物品 Object =====
@@ -140,8 +141,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我看见一辆红色的汽车。',
     difficulty: 1,
     week: 3,
-    audioUrl: '/audio/w3-1.mp3',
-    imageUrl: '/images/words/car.png',
+    audioUrl: appAsset('/audio/w3-1.mp3'),
+    imageUrl: appAsset('/images/words/car.png'),
   },
   {
     id: 'w3-2',
@@ -152,8 +153,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '这个房子是黄色的。',
     difficulty: 1,
     week: 3,
-    audioUrl: '/audio/w3-2.mp3',
-    imageUrl: '/images/words/house.png',
+    audioUrl: appAsset('/audio/w3-2.mp3'),
+    imageUrl: appAsset('/images/words/house.png'),
   },
   {
     id: 'w3-3',
@@ -164,8 +165,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我读一本蓝色的书。',
     difficulty: 1,
     week: 3,
-    audioUrl: '/audio/w3-3.mp3',
-    imageUrl: '/images/words/book.png',
+    audioUrl: appAsset('/audio/w3-3.mp3'),
+    imageUrl: appAsset('/images/words/book.png'),
   },
   {
     id: 'w3-4',
@@ -176,8 +177,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我玩一个球。',
     difficulty: 1,
     week: 3,
-    audioUrl: '/audio/w3-4.mp3',
-    imageUrl: '/images/words/ball.png',
+    audioUrl: appAsset('/audio/w3-4.mp3'),
+    imageUrl: appAsset('/images/words/ball.png'),
   },
   {
     id: 'w3-5',
@@ -188,8 +189,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我用铅笔写字。',
     difficulty: 2,
     week: 3,
-    audioUrl: '/audio/w3-5.mp3',
-    imageUrl: '/images/words/pencil.png',
+    audioUrl: appAsset('/audio/w3-5.mp3'),
+    imageUrl: appAsset('/images/words/pencil.png'),
   },
 
   // ===== Week 4: 自然 Nature =====
@@ -202,8 +203,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '太阳在照耀。',
     difficulty: 1,
     week: 4,
-    audioUrl: '/audio/w4-1.mp3',
-    imageUrl: '/images/words/sun.png',
+    audioUrl: appAsset('/audio/w4-1.mp3'),
+    imageUrl: appAsset('/images/words/sun.png'),
   },
   {
     id: 'w4-2',
@@ -214,8 +215,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我看见月亮。',
     difficulty: 1,
     week: 4,
-    audioUrl: '/audio/w4-2.mp3',
-    imageUrl: '/images/words/moon.png',
+    audioUrl: appAsset('/audio/w4-2.mp3'),
+    imageUrl: appAsset('/images/words/moon.png'),
   },
   {
     id: 'w4-3',
@@ -226,8 +227,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '这朵花很漂亮。',
     difficulty: 2,
     week: 4,
-    audioUrl: '/audio/w4-3.mp3',
-    imageUrl: '/images/words/flower.png',
+    audioUrl: appAsset('/audio/w4-3.mp3'),
+    imageUrl: appAsset('/images/words/flower.png'),
   },
   {
     id: 'w4-4',
@@ -238,8 +239,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '这棵树很高。',
     difficulty: 1,
     week: 4,
-    audioUrl: '/audio/w4-4.mp3',
-    imageUrl: '/images/words/tree.png',
+    audioUrl: appAsset('/audio/w4-4.mp3'),
+    imageUrl: appAsset('/images/words/tree.png'),
   },
   {
     id: 'w4-5',
@@ -250,8 +251,8 @@ export const VOCABULARY_DATA: Word[] = [
     phraseMeaning: '我看见一颗明亮的星星。',
     difficulty: 1,
     week: 4,
-    audioUrl: '/audio/w4-5.mp3',
-    imageUrl: '/images/words/star.png',
+    audioUrl: appAsset('/audio/w4-5.mp3'),
+    imageUrl: appAsset('/images/words/star.png'),
   },
 ];
 
