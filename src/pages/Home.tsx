@@ -305,47 +305,14 @@ export default function Home() {
         transition={{ delay: 2.2, duration: 0.5, ease: SPRING_EASE }}
         className="relative mb-4"
       >
-        {/* Pulse rings */}
-        <motion.div
-          className="absolute inset-0 rounded-full"
-          style={{
-            background:
-              'linear-gradient(135deg, #7B68EE 0%, #6B5CD6 100%)',
-          }}
-          animate={{ scale: [1, 1.5], opacity: [0.4, 0] }}
-          transition={{ duration: 2.5, repeat: Infinity, ease: 'easeOut' }}
-        />
-        <motion.div
-          className="absolute inset-0 rounded-full"
-          style={{
-            background:
-              'linear-gradient(135deg, #7B68EE 0%, #6B5CD6 100%)',
-          }}
-          animate={{ scale: [1, 1.5], opacity: [0.3, 0] }}
-          transition={{
-            duration: 2.5,
-            repeat: Infinity,
-            ease: 'easeOut',
-            delay: 0.8,
-          }}
-        />
-
         <Link
           to="/learn"
-          className="relative flex items-center justify-center gap-3 w-[280px] h-[72px] md:w-[320px] md:h-[80px] rounded-full gradient-button text-white font-nunito font-black text-2xl no-underline shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all"
+          className="group relative flex items-center justify-center gap-3 w-[280px] h-[72px] md:w-[320px] md:h-[80px] rounded-full gradient-button text-white font-nunito font-black text-2xl no-underline shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all"
         >
           <span>开始学习!</span>
-          <motion.span
-            animate={{ x: [0, 4], y: [0, -4] }}
-            transition={{
-              duration: 0.6,
-              repeat: Infinity,
-              repeatType: 'reverse',
-              ease: 'easeInOut',
-            }}
-          >
+          <span className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">
             <Rocket size={24} />
-          </motion.span>
+          </span>
         </Link>
       </motion.div>
 
