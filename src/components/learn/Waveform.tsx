@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { stableRange } from '@/lib/stableRandom';
 
 interface WaveformProps {
   isPlaying?: boolean;
@@ -32,7 +33,7 @@ const Waveform = memo(function Waveform({
           animate={
             isPlaying || isRecording
               ? {
-                  height: [8, 16 + randomOffsets[i], 8],
+                  height: [8, stableRange(i + 1, 16, 32), 8],
                 }
               : { height: 8 }
           }

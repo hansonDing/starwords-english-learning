@@ -32,6 +32,43 @@ export function useSpeech(): SpeechHook {
   const speak = useCallback(
     (audioUrl: string, speed?: number): Promise<void> => {
       return new Promise((resolve, reject) => {
+        if (audioUrl.startsWith('tts:')) {
+          const text = audioUrl.slice(4);
+          if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+            setError('当前浏览器不支持语音合成');
+            reject(new Error('Speech synthesis is not supported'));
+            return;
+          }
+
+          if (audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.src = '';
+          }
+
+          window.speechSynthesis.cancel();
+          setState('playing');
+          setError(null);
+
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.7;
+          utterance.pitch = 1;
+          utterance.volume = 1;
+
+          utterance.onend = () => {
+            setState('idle');
+            resolve();
+          };
+          utterance.onerror = () => {
+            setState('idle');
+            setError('语音播放失败');
+            reject(new Error('Speech synthesis failed'));
+          };
+
+          window.speechSynthesis.speak(utterance);
+          return;
+        }
+
         // 停止之前的音频
         if (audioRef.current) {
           audioRef.current.pause();
@@ -166,7 +203,7 @@ export function useSpeech(): SpeechHook {
       setError('启动录音失败');
       setState('idle');
     }
-  }, [isSupported, browserName]);
+  }, [browserName, isSupported]);
 
   /* ---- STT：停止录音 ---- */
   const stopListening = useCallback(() => {
@@ -199,6 +236,7 @@ export function useSpeech(): SpeechHook {
         audioRef.current.pause();
         audioRef.current.src = '';
       }
+      window.speechSynthesis?.cancel();
     };
   }, []);
 

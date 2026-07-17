@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Volume2, Star } from 'lucide-react';
 import { Link } from 'react-router';
+import { appAsset } from '@/lib/assets';
 
 
 interface WeekHistory {
@@ -50,7 +51,7 @@ export default function HistoryAccordion({ weekHistory, onPlayWord }: HistoryAcc
         className="w-full text-center py-8"
       >
         <img
-          src="/empty-state.png"
+          src={appAsset('/empty-state.png')}
           alt="No history"
           className="w-24 h-24 object-contain mx-auto mb-4 opacity-50"
         />

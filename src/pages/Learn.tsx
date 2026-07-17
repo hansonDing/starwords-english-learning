@@ -4,8 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { VOCABULARY_DATA } from '@/data/wordData';
 import { useSpeech, calculatePronunciationScore } from '@/hooks/useSpeech';
-import { useAuthContext } from '@/hooks/useAuth';
-import { useLocalStorageContext } from '@/hooks/useLocalStorage';
+import { useAuth } from '@/hooks/useAuth';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { ScoreResult } from '@/types';
 import StepIndicator from '@/components/learn/StepIndicator';
 import ListenStep from '@/components/learn/ListenStep';
@@ -26,14 +26,16 @@ function getWeekWords(week: number): Word[] {
   return VOCABULARY_DATA.filter((w) => w.week === week).slice(0, 5);
 }
 
+const MAX_WEEK = Math.max(...VOCABULARY_DATA.map((word) => word.week));
+
 /* ------------------------------------------------------------------ */
 /*  Main Component                                                      */
 /* ------------------------------------------------------------------ */
 export default function Learn() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const auth = useAuthContext();
-  const { progress, markWordLearned } = useLocalStorageContext();
+  const auth = useAuth();
+  const { progress, markWordLearned, advanceWeek } = useLocalStorage();
   const speech = useSpeech();
 
   // Current week's 5 words
@@ -82,15 +84,12 @@ export default function Learn() {
   // Refs to avoid stale closures in callbacks
   const scoreResultRef = useRef<ScoreResult | null>(null);
   scoreResultRef.current = scoreResult;
-  // Track whether updateUserScore has been called for the current word (prevent duplicate scoring on retry)
-  const scoredThisWordRef = useRef(false);
 
   /* 切换单词时重置状态 */
   useEffect(() => {
     setScoreResult(null);
     setIsTransitioning(false);
     setBrowserWarning(null);
-    scoredThisWordRef.current = false;
     // 注意：不要在这里调用 speech.resetTranscript()
     // 因为 speech 引用不稳定，会导致每次 render 都触发
     // 改在 handleNextWord 和 handleTryAgain 中手动调用
@@ -101,12 +100,12 @@ export default function Learn() {
     if (!currentWord) return;
     setBrowserWarning(null);
     try {
-      await speech.speak(currentWord.audioUrl, progress.settings.voiceSpeed);
+      await speech.speak(currentWord.audioUrl);
     } catch (err) {
       console.error('Audio play error:', err);
       setBrowserWarning('音频播放失败，请检查网络');
     }
-  }, [currentWord, speech, progress.settings.voiceSpeed]);
+  }, [currentWord, speech]);
 
   const handleNextStep = useCallback(() => {
     if (isTransitioning) return;
@@ -145,9 +144,8 @@ export default function Learn() {
     setScoreResult(result);
     handleNextStep();
 
-    // Update user score if logged in (only once per word to avoid duplicate on retry)
-    if (auth.isLoggedIn && result.score > 0 && !scoredThisWordRef.current) {
-      scoredThisWordRef.current = true;
+    // Update user score if logged in
+    if (auth.isLoggedIn && result.score > 0) {
       auth.updateUserScore(result.score);
     }
   }, [currentWord, speech.transcript, handleNextStep, auth]);
@@ -192,8 +190,22 @@ export default function Learn() {
     if (currentWord && scoreResult) {
       markWordLearned(currentWord.id, scoreResult.score);
     }
+    if (
+      scoreResult &&
+      currentWordIndex >= currentWords.length - 1
+    ) {
+      advanceWeek(MAX_WEEK);
+    }
     navigate('/');
-  }, [navigate, currentWord, scoreResult, markWordLearned]);
+  }, [
+    navigate,
+    currentWord,
+    scoreResult,
+    markWordLearned,
+    currentWordIndex,
+    currentWords.length,
+    advanceWeek,
+  ]);
 
   /* ---- Guard against missing data ---- */
   if (!currentWord) {
@@ -480,7 +492,6 @@ export default function Learn() {
               }}
             >
               <SpeakStep
-                key={currentWord.id}
                 word={currentWord}
                 isRecording={speech.state === 'recording'}
                 transcript={speech.transcript}

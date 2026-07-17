@@ -1,10 +1,11 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ReviewCard from './ReviewCard';
 import { useSpeech } from '@/hooks/useSpeech';
 import { useLocalStorageContext } from '@/hooks/useLocalStorage';
 import type { Word } from '@/types';
+import { appAsset } from '@/lib/assets';
 
 interface LearnedWord {
   word: Word;
@@ -37,26 +38,21 @@ export default function CardCarousel({ words }: CardCarouselProps) {
   const [flippedCard, setFlippedCard] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { speak } = useSpeech();
-  const { progress } = useLocalStorageContext();
+  const { progress } = useLocalStorage();
+
+  // Filter words
+  const filteredWords = useMemo(() => {
+    if (filter === 'all') return words;
+    if (filter === 'week') return words.filter((w) => w.word.week === progress.currentWeek);
+    if (filter === 'lastWeek') return words.filter((w) => w.word.week === progress.currentWeek - 1);
+    if (filter === 'earlier') return words.filter((w) => w.word.week < progress.currentWeek - 1);
+    return words;
+  }, [filter, words, progress.currentWeek]);
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSwipeHint(false), 3000);
     return () => clearTimeout(timer);
   }, []);
-
-  // Filter words
-  const filteredWords = (
-    filter === 'all' ? words :
-    filter === 'week' ? words.filter((w) => w.word.week === progress.currentWeek) :
-    filter === 'lastWeek' ? words.filter((w) => w.word.week === progress.currentWeek - 1) :
-    words.filter((w) => w.word.week < progress.currentWeek - 1)
-  );
-
-  const setFilter = useCallback((newFilter: FilterType) => {
-    setFilterState(newFilter);
-    setCurrentIndex(0);
-  }, []);
-
   const paginate = (newDirection: number) => {
     if (filteredWords.length === 0) return;
     const newIndex = currentIndex + newDirection;
@@ -84,7 +80,7 @@ export default function CardCarousel({ words }: CardCarouselProps) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <img
-          src="/empty-state.png"
+          src={appAsset('/empty-state.png')}
           alt="No words"
           className="w-24 h-24 object-contain mb-4 opacity-50"
         />
@@ -126,7 +122,11 @@ export default function CardCarousel({ words }: CardCarouselProps) {
         {filters.map((f) => (
           <button
             key={f.key}
-            onClick={() => setFilter(f.key)}
+            onClick={() => {
+              setFilter(f.key);
+              setCurrentIndex(0);
+              setFlippedCard(null);
+            }}
             className={`relative px-4 py-2 rounded-full font-noto-sc text-sm whitespace-nowrap transition-colors cursor-pointer ${
               filter === f.key ? 'text-white' : 'text-dark-gray hover:text-soft-white/70'
             }`}

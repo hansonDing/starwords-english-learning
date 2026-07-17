@@ -5,12 +5,14 @@ import StarMap from '@/components/progress/StarMap';
 import AchievementWall from '@/components/progress/AchievementWall';
 import WeeklyChart from '@/components/progress/WeeklyChart';
 import HistoryAccordion from '@/components/progress/HistoryAccordion';
-import { useLocalStorageContext } from '@/hooks/useLocalStorage';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useSpeech } from '@/hooks/useSpeech';
 import { VOCABULARY_DATA } from '@/data/wordData';
+import { stableRange } from '@/lib/stableRandom';
+// WordProgress type used implicitly via progress state
 
 export default function Progress() {
-  const { progress } = useLocalStorageContext();
+  const { progress } = useLocalStorage();
   const { speak } = useSpeech();
 
   const currentWeekWords = useMemo(
@@ -67,41 +69,25 @@ export default function Progress() {
     });
   }, [progress.words]);
 
-  // Calculate real daily activity for the last 7 days based on word attempt dates
+  // Generate mock daily activity (7 days)
   const dailyActivity = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const activity: number[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const day = new Date(today);
-      day.setDate(day.getDate() - i);
-      const dayStr = day.toISOString().split('T')[0];
-      const count = progress.words.filter(
-        (w) => w.lastAttemptAt && w.lastAttemptAt.split('T')[0] === dayStr
-      ).length;
-      activity.push(count);
+    const days: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      days.push(Math.floor(stableRange(i + learnedCount + 1, 0, 5)));
     }
-    return activity;
-  }, [progress.words]);
+    days[6] = learnedCount; // Today = actual
+    return days;
+  }, [learnedCount]);
 
   const totalLearned = progress.words.filter((w) => w.learned).length;
-  // Count distinct days the user has practiced words
-  const totalDays = useMemo(() => {
-    const days = new Set<string>();
-    progress.words.forEach((w) => {
-      if (w.lastAttemptAt) {
-        days.add(w.lastAttemptAt.split('T')[0]);
-      }
-    });
-    return days.size;
-  }, [progress.words]);
+  const totalDays = progress.lastLearnedDate ? 1 : 0; // Simplified
   const bestScore = useMemo(() => {
     const scores = progress.words.filter((w) => w.learned).map((w) => w.score);
     return scores.length > 0 ? Math.max(...scores) : 0;
   }, [progress.words]);
 
   const handlePlayWord = (audioUrl: string) => {
-    speak(audioUrl, progress.settings.voiceSpeed);
+    speak(audioUrl);
   };
 
   return (

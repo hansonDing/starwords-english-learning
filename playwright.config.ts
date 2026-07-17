@@ -6,9 +6,14 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'https://d235c6bkn2rd4.ok.kimi.link',
+    baseURL: 'http://127.0.0.1:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+  },
+  webServer: {
+    command: 'npm run dev -- --host 127.0.0.1',
+    url: 'http://127.0.0.1:3000/starwords-english-learning/',
+    reuseExistingServer: true,
   },
   projects: [
     {

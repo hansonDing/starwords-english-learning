@@ -1,17 +1,20 @@
 import { Link, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
-import { Rocket, Lock, Star, ChevronRight, Sparkles, Trophy, Medal, BookOpen, GraduationCap, Flame } from 'lucide-react';
-import { useLocalStorageContext } from '@/hooks/useLocalStorage';
-import { VOCABULARY_DATA, ACHIEVEMENTS } from '@/data/wordData';
-
-const iconMap: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
-  Sparkles,
-  Trophy,
-  Medal,
+import {
   BookOpen,
-  GraduationCap,
+  ChevronRight,
   Flame,
-};
+  GraduationCap,
+  Lock,
+  Medal,
+  Rocket,
+  Sparkles,
+  Star,
+  Trophy,
+} from 'lucide-react';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { VOCABULARY_DATA, ACHIEVEMENTS } from '@/data/wordData';
+import { appAsset } from '@/lib/assets';
 
 // Animation config matching design.md easing curves
 const SPRING_EASE = [0.34, 1.56, 0.64, 1] as [number, number, number, number];
@@ -25,9 +28,18 @@ const cardGradients = [
   'linear-gradient(135deg, #FFD700, #FCD34D)',
 ];
 
+const achievementIcons = {
+  Sparkles,
+  Trophy,
+  Medal,
+  BookOpen,
+  GraduationCap,
+  Flame,
+} as const;
+
 export default function Home() {
   const navigate = useNavigate();
-  const { progress } = useLocalStorageContext();
+  const { progress } = useLocalStorage();
 
   const currentWeekWords = VOCABULARY_DATA.filter(
     (w) => w.week === progress.currentWeek
@@ -98,7 +110,7 @@ export default function Home() {
 
         {/* Mascot image */}
         <motion.img
-          src="/mascot-astro.png"
+          src={appAsset('/mascot-astro.png')}
           alt="StarWords mascot"
           className="w-48 h-48 md:w-56 md:h-56 lg:w-64 lg:h-64 object-contain relative z-10"
           animate={{ scale: [1, 1.03, 1] }}
@@ -271,32 +283,40 @@ export default function Home() {
           transition={{ delay: 2.0, duration: 0.3, ease: SPRING_EASE }}
           className="flex items-center gap-3 mb-6"
         >
-          {unlockedAchievements.map((achievement, i) => {
-            const IconComponent = iconMap[achievement.icon];
-            return (
-              <motion.div
-                key={achievement.id}
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{
-                  delay: 2.1 + i * 0.1,
-                  duration: 0.3,
-                  ease: SPRING_EASE,
-                }}
-                className="relative group"
-              >
-                {IconComponent ? (
-                  <IconComponent size={24} className="w-10 h-10 text-star-gold" />
-                ) : (
-                  <Sparkles size={24} className="w-10 h-10 text-star-gold" />
-                )}
-                {/* Tooltip */}
-                <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-space-navy border border-nebula-purple/30 text-soft-white text-xs font-noto-sc whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                  {achievement.name}
-                </div>
-              </motion.div>
-            );
-          })}
+          {unlockedAchievements.map((achievement, i) => (
+            (() => {
+              const Icon =
+                achievementIcons[
+                  achievement.icon as keyof typeof achievementIcons
+                ] ?? Star;
+
+              return (
+                <motion.div
+                  key={achievement.id}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{
+                    delay: 2.1 + i * 0.1,
+                    duration: 0.3,
+                    ease: SPRING_EASE,
+                  }}
+                  className="relative group"
+                >
+                  <div className="w-10 h-10 rounded-full bg-star-gold/15 border border-star-gold/40 flex items-center justify-center shadow-[0_0_16px_rgba(255,215,0,0.22)]">
+                    <Icon
+                      size={22}
+                      className="text-star-gold"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  {/* Tooltip */}
+                  <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-space-navy border border-nebula-purple/30 text-soft-white text-xs font-noto-sc whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                    {achievement.name}
+                  </div>
+                </motion.div>
+              );
+            })()
+          ))}
           {totalUnlocked > 3 && (
             <Link
               to="/progress"
@@ -316,47 +336,14 @@ export default function Home() {
         transition={{ delay: 2.2, duration: 0.5, ease: SPRING_EASE }}
         className="relative mb-4"
       >
-        {/* Pulse rings */}
-        <motion.div
-          className="absolute inset-0 rounded-full"
-          style={{
-            background:
-              'linear-gradient(135deg, #7B68EE 0%, #6B5CD6 100%)',
-          }}
-          animate={{ scale: [1, 1.5], opacity: [0.4, 0] }}
-          transition={{ duration: 2.5, repeat: Infinity, ease: 'easeOut' }}
-        />
-        <motion.div
-          className="absolute inset-0 rounded-full"
-          style={{
-            background:
-              'linear-gradient(135deg, #7B68EE 0%, #6B5CD6 100%)',
-          }}
-          animate={{ scale: [1, 1.5], opacity: [0.3, 0] }}
-          transition={{
-            duration: 2.5,
-            repeat: Infinity,
-            ease: 'easeOut',
-            delay: 0.8,
-          }}
-        />
-
         <Link
           to="/learn"
-          className="relative flex items-center justify-center gap-3 w-[280px] h-[72px] md:w-[320px] md:h-[80px] rounded-full gradient-button text-white font-nunito font-black text-2xl no-underline shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all"
+          className="group relative flex items-center justify-center gap-3 w-[280px] h-[72px] md:w-[320px] md:h-[80px] rounded-full gradient-button text-white font-nunito font-black text-2xl no-underline shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all"
         >
           <span>开始学习!</span>
-          <motion.span
-            animate={{ x: [0, 4], y: [0, -4] }}
-            transition={{
-              duration: 0.6,
-              repeat: Infinity,
-              repeatType: 'reverse',
-              ease: 'easeInOut',
-            }}
-          >
+          <span className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">
             <Rocket size={24} />
-          </motion.span>
+          </span>
         </Link>
       </motion.div>
 

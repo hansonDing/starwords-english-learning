@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { motion } from 'framer-motion';
+import { stableRange } from '@/lib/stableRandom';
 
 interface Particle {
   id: number;
@@ -16,12 +17,12 @@ const ParticleBackground = memo(function ParticleBackground() {
     const count = 10;
     return Array.from({ length: count }, (_, i) => ({
       id: i,
-      x: Math.random() * 100,
-      size: 12 + Math.random() * 8,
-      duration: 15 + Math.random() * 10,
-      delay: Math.random() * 10,
-      opacity: 0.15 + Math.random() * 0.15,
-      rotateDuration: 20 + Math.random() * 10,
+      x: stableRange(i + 1, 0, 100),
+      size: stableRange(i + 11, 12, 20),
+      duration: stableRange(i + 21, 15, 25),
+      delay: stableRange(i + 31, 0, 10),
+      opacity: stableRange(i + 41, 0.15, 0.3),
+      rotateDuration: stableRange(i + 51, 20, 30),
     }));
   });
 
