@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { motion } from 'framer-motion';
 
 interface WaveformProps {
@@ -12,6 +12,10 @@ const Waveform = memo(function Waveform({
   isRecording = false,
   barCount = 20,
 }: WaveformProps) {
+  const [randomOffsets] = useState(() =>
+    Array.from({ length: barCount }, () => Math.random() * 16)
+  );
+
   if (!isPlaying && !isRecording) return null;
 
   return (
@@ -28,7 +32,7 @@ const Waveform = memo(function Waveform({
           animate={
             isPlaying || isRecording
               ? {
-                  height: [8, 16 + Math.random() * 16, 8],
+                  height: [8, 16 + randomOffsets[i], 8],
                 }
               : { height: 8 }
           }

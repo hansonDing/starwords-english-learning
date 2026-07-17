@@ -3,14 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { BookOpen, Pen } from 'lucide-react';
 import CardCarousel from '@/components/review/CardCarousel';
 import SpellingChallenge from '@/components/review/SpellingChallenge';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useLocalStorageContext } from '@/hooks/useLocalStorage';
 import { VOCABULARY_DATA } from '@/data/wordData';
 
 type ReviewMode = 'quick' | 'spelling';
 
 export default function Review() {
   const [mode, setMode] = useState<ReviewMode>('quick');
-  const { progress } = useLocalStorage();
+  const { progress } = useLocalStorageContext();
 
   // Get learned words for review
   const learnedWords = useMemo(() => {

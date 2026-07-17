@@ -37,6 +37,16 @@ const AuthContext = createContext<AuthContextType | null>(null);
 const USERS_KEY = 'starwords_users';
 const CURRENT_USER_KEY = 'starwords_current_user';
 
+function simpleHash(str: string): string {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return hash.toString(16);
+}
+
 function loadUsers(): User[] {
   try {
     const raw = localStorage.getItem(USERS_KEY);
@@ -76,7 +86,7 @@ export function useAuth(): AuthContextType {
   const login = useCallback((username: string, password: string): boolean => {
     const users = loadUsers();
     const user = users.find(
-      (u) => u.username === username && u.password === password
+      (u) => u.username === username && u.password === simpleHash(password)
     );
     if (user) {
       setCurrentUser(user);
@@ -96,7 +106,7 @@ export function useAuth(): AuthContextType {
         id: `user_${Date.now()}`,
         username,
         displayName: displayName || username,
-        password,
+        password: simpleHash(password),
         createdAt: new Date().toISOString(),
         totalScore: 0,
         wordsLearned: 0,

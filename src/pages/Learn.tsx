@@ -4,8 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { VOCABULARY_DATA } from '@/data/wordData';
 import { useSpeech, calculatePronunciationScore } from '@/hooks/useSpeech';
-import { useAuth } from '@/hooks/useAuth';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useAuthContext } from '@/hooks/useAuth';
+import { useLocalStorageContext } from '@/hooks/useLocalStorage';
 import type { ScoreResult } from '@/types';
 import StepIndicator from '@/components/learn/StepIndicator';
 import ListenStep from '@/components/learn/ListenStep';
@@ -32,8 +32,8 @@ function getWeekWords(week: number): Word[] {
 export default function Learn() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const auth = useAuth();
-  const { progress, markWordLearned } = useLocalStorage();
+  const auth = useAuthContext();
+  const { progress, markWordLearned } = useLocalStorageContext();
   const speech = useSpeech();
 
   // Current week's 5 words
@@ -82,16 +82,18 @@ export default function Learn() {
   // Refs to avoid stale closures in callbacks
   const scoreResultRef = useRef<ScoreResult | null>(null);
   scoreResultRef.current = scoreResult;
+  // Track whether updateUserScore has been called for the current word (prevent duplicate scoring on retry)
+  const scoredThisWordRef = useRef(false);
 
   /* 切换单词时重置状态 */
   useEffect(() => {
     setScoreResult(null);
     setIsTransitioning(false);
     setBrowserWarning(null);
+    scoredThisWordRef.current = false;
     // 注意：不要在这里调用 speech.resetTranscript()
     // 因为 speech 引用不稳定，会导致每次 render 都触发
     // 改在 handleNextWord 和 handleTryAgain 中手动调用
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWordIndex]);
 
   /* ---- Handlers ---- */
@@ -99,12 +101,12 @@ export default function Learn() {
     if (!currentWord) return;
     setBrowserWarning(null);
     try {
-      await speech.speak(currentWord.audioUrl);
+      await speech.speak(currentWord.audioUrl, progress.settings.voiceSpeed);
     } catch (err) {
       console.error('Audio play error:', err);
       setBrowserWarning('音频播放失败，请检查网络');
     }
-  }, [currentWord, speech]);
+  }, [currentWord, speech, progress.settings.voiceSpeed]);
 
   const handleNextStep = useCallback(() => {
     if (isTransitioning) return;
@@ -143,8 +145,9 @@ export default function Learn() {
     setScoreResult(result);
     handleNextStep();
 
-    // Update user score if logged in
-    if (auth.isLoggedIn && result.score > 0) {
+    // Update user score if logged in (only once per word to avoid duplicate on retry)
+    if (auth.isLoggedIn && result.score > 0 && !scoredThisWordRef.current) {
+      scoredThisWordRef.current = true;
       auth.updateUserScore(result.score);
     }
   }, [currentWord, speech.transcript, handleNextStep, auth]);
@@ -182,7 +185,7 @@ export default function Learn() {
       setScoreResult(null);
       setBrowserWarning(null);
     }
-  }, [currentWord, scoreResult, markWordLearned, currentWordIndex, currentWords.length]);
+  }, [currentWord, scoreResult, markWordLearned, currentWordIndex, currentWords.length, speech]);
 
   const handleGoHome = useCallback(() => {
     // Save progress if there's a score
@@ -477,6 +480,7 @@ export default function Learn() {
               }}
             >
               <SpeakStep
+                key={currentWord.id}
                 word={currentWord}
                 isRecording={speech.state === 'recording'}
                 transcript={speech.transcript}

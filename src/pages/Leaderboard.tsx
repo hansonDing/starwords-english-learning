@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Trophy, Medal, Star, Crown, Flame, User as UserIcon } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuthContext } from '@/hooks/useAuth';
 import type { User } from '@/hooks/useAuth';
 
 const rankColors = [
@@ -16,7 +16,7 @@ const rankIcons = [Crown, Medal, Star];
 
 export default function Leaderboard() {
   const navigate = useNavigate();
-  const { user, getAllUsers } = useAuth();
+  const { user, getAllUsers } = useAuthContext();
   const [users, setUsers] = useState<User[]>([]);
 
   useEffect(() => {

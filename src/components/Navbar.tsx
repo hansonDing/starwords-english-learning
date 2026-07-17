@@ -2,16 +2,16 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Star, Settings, RotateCcw, Volume2, LogIn, LogOut, Trophy, Video, User } from 'lucide-react';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { useAuth } from '@/hooks/useAuth';
+import { useLocalStorageContext } from '@/hooks/useLocalStorage';
+import { useAuthContext } from '@/hooks/useAuth';
 import { VOCABULARY_DATA } from '@/data/wordData';
 
 export default function Navbar() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { progress, updateSettings, resetProgress } = useLocalStorage();
-  const auth = useAuth();
+  const { progress, updateSettings, resetProgress } = useLocalStorageContext();
+  const auth = useAuthContext();
 
   const currentWeekWords = VOCABULARY_DATA.filter(
     (w) => w.week === progress.currentWeek

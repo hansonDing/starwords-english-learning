@@ -55,6 +55,8 @@ module.exports = {
         "galaxy-pink-light": "#F9A8D4",
         "light-gray": "#E5E7EB",
         "dark-gray": "#6B7280",
+        "silver": "#C0C0C0",
+        "bronze": "#CD7F32",
       },
       fontFamily: {
         nunito: ['Nunito', 'sans-serif'],

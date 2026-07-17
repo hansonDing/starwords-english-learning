@@ -30,7 +30,7 @@ export function useSpeech(): SpeechHook {
 
   /* ---- TTS：播放本地音频文件 ---- */
   const speak = useCallback(
-    (audioUrl: string): Promise<void> => {
+    (audioUrl: string, speed?: number): Promise<void> => {
       return new Promise((resolve, reject) => {
         // 停止之前的音频
         if (audioRef.current) {
@@ -42,7 +42,7 @@ export function useSpeech(): SpeechHook {
         setError(null);
 
         const audio = new Audio(audioUrl);
-        audio.playbackRate = 0.6; // 较慢语速，方便小朋友听清每个词
+        audio.playbackRate = speed ?? 0.8; // 默认 0.8，可由调用方传入用户设置
         audioRef.current = audio;
 
         audio.onloadeddata = () => {
@@ -166,7 +166,7 @@ export function useSpeech(): SpeechHook {
       setError('启动录音失败');
       setState('idle');
     }
-  }, [isSupported]);
+  }, [isSupported, browserName]);
 
   /* ---- STT：停止录音 ---- */
   const stopListening = useCallback(() => {

@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ReviewCard from './ReviewCard';
 import { useSpeech } from '@/hooks/useSpeech';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useLocalStorageContext } from '@/hooks/useLocalStorage';
 import type { Word } from '@/types';
 
 interface LearnedWord {
@@ -31,31 +31,31 @@ const swipePower = (offset: number, velocity: number) => {
 
 export default function CardCarousel({ words }: CardCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [filter, setFilter] = useState<FilterType>('all');
+  const [filter, setFilterState] = useState<FilterType>('all');
   const [direction, setDirection] = useState(0);
   const [showSwipeHint, setShowSwipeHint] = useState(true);
   const [flippedCard, setFlippedCard] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { speak } = useSpeech();
-  const { progress } = useLocalStorage();
-
-  // Filter words
-  const filteredWords = useState(() => {
-    if (filter === 'all') return words;
-    if (filter === 'week') return words.filter((w) => w.word.week === progress.currentWeek);
-    if (filter === 'lastWeek') return words.filter((w) => w.word.week === progress.currentWeek - 1);
-    if (filter === 'earlier') return words.filter((w) => w.word.week < progress.currentWeek - 1);
-    return words;
-  })[0];
+  const { progress } = useLocalStorageContext();
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSwipeHint(false), 3000);
     return () => clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
+  // Filter words
+  const filteredWords = (
+    filter === 'all' ? words :
+    filter === 'week' ? words.filter((w) => w.word.week === progress.currentWeek) :
+    filter === 'lastWeek' ? words.filter((w) => w.word.week === progress.currentWeek - 1) :
+    words.filter((w) => w.word.week < progress.currentWeek - 1)
+  );
+
+  const setFilter = useCallback((newFilter: FilterType) => {
+    setFilterState(newFilter);
     setCurrentIndex(0);
-  }, [filter]);
+  }, []);
 
   const paginate = (newDirection: number) => {
     if (filteredWords.length === 0) return;
@@ -77,7 +77,7 @@ export default function CardCarousel({ words }: CardCarouselProps) {
   };
 
   const handlePlayWord = (word: Word) => {
-    speak(word.audioUrl);
+    speak(word.audioUrl, progress.settings.voiceSpeed);
   };
 
   if (filteredWords.length === 0) {

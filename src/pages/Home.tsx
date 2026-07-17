@@ -1,8 +1,17 @@
 import { Link, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
-import { Rocket, Lock, Star, ChevronRight } from 'lucide-react';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { Rocket, Lock, Star, ChevronRight, Sparkles, Trophy, Medal, BookOpen, GraduationCap, Flame } from 'lucide-react';
+import { useLocalStorageContext } from '@/hooks/useLocalStorage';
 import { VOCABULARY_DATA, ACHIEVEMENTS } from '@/data/wordData';
+
+const iconMap: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+  Sparkles,
+  Trophy,
+  Medal,
+  BookOpen,
+  GraduationCap,
+  Flame,
+};
 
 // Animation config matching design.md easing curves
 const SPRING_EASE = [0.34, 1.56, 0.64, 1] as [number, number, number, number];
@@ -18,7 +27,7 @@ const cardGradients = [
 
 export default function Home() {
   const navigate = useNavigate();
-  const { progress } = useLocalStorage();
+  const { progress } = useLocalStorageContext();
 
   const currentWeekWords = VOCABULARY_DATA.filter(
     (w) => w.week === progress.currentWeek
@@ -262,29 +271,32 @@ export default function Home() {
           transition={{ delay: 2.0, duration: 0.3, ease: SPRING_EASE }}
           className="flex items-center gap-3 mb-6"
         >
-          {unlockedAchievements.map((achievement, i) => (
-            <motion.div
-              key={achievement.id}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{
-                delay: 2.1 + i * 0.1,
-                duration: 0.3,
-                ease: SPRING_EASE,
-              }}
-              className="relative group"
-            >
-              <img
-                src={achievement.icon}
-                alt={achievement.name}
-                className="w-10 h-10 object-contain"
-              />
-              {/* Tooltip */}
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-space-navy border border-nebula-purple/30 text-soft-white text-xs font-noto-sc whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
-                {achievement.name}
-              </div>
-            </motion.div>
-          ))}
+          {unlockedAchievements.map((achievement, i) => {
+            const IconComponent = iconMap[achievement.icon];
+            return (
+              <motion.div
+                key={achievement.id}
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{
+                  delay: 2.1 + i * 0.1,
+                  duration: 0.3,
+                  ease: SPRING_EASE,
+                }}
+                className="relative group"
+              >
+                {IconComponent ? (
+                  <IconComponent size={24} className="w-10 h-10 text-star-gold" />
+                ) : (
+                  <Sparkles size={24} className="w-10 h-10 text-star-gold" />
+                )}
+                {/* Tooltip */}
+                <div className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-1 rounded-md bg-space-navy border border-nebula-purple/30 text-soft-white text-xs font-noto-sc whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20">
+                  {achievement.name}
+                </div>
+              </motion.div>
+            );
+          })}
           {totalUnlocked > 3 && (
             <Link
               to="/progress"

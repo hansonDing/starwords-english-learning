@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useState } from 'react';
 import { motion } from 'framer-motion';
 
 interface ConfettiPiece {
@@ -16,7 +16,7 @@ interface ConfettiPiece {
 const COLORS = ['#FFD700', '#7B68EE', '#34D399', '#38BDF8', '#F472B6', '#FF6B6B'];
 
 const ConfettiEffect = memo(function ConfettiEffect() {
-  const pieces = useMemo<ConfettiPiece[]>(() => {
+  const [pieces] = useState<ConfettiPiece[]>(() => {
     return Array.from({ length: 80 }, (_, i) => ({
       id: i,
       x: Math.random() * 100,
@@ -28,7 +28,7 @@ const ConfettiEffect = memo(function ConfettiEffect() {
       color: COLORS[Math.floor(Math.random() * COLORS.length)],
       shape: Math.random() > 0.5 ? 'rect' : 'star' as const,
     }));
-  }, []);
+  });
 
   return (
     <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">

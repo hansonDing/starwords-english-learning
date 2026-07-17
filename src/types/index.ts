@@ -53,7 +53,7 @@ export type SpeechState = 'idle' | 'playing' | 'recording' | 'scoring';
 
 export interface SpeechHook {
   state: SpeechState;
-  speak: (audioUrl: string) => Promise<void>;
+  speak: (audioUrl: string, speed?: number) => Promise<void>;
   startListening: () => void;
   stopListening: () => void;
   resetTranscript: () => void;

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, createContext, useContext } from 'react';
 import type { LearningProgress, WordProgress } from '@/types';
 
 const STORAGE_KEY = 'starwords-progress';
@@ -137,3 +137,25 @@ export function useLocalStorage() {
     getWordProgress,
   };
 }
+
+/* ------------------------------------------------------------------ */
+/*  Context — allows all components to share a single state instance   */
+/* ------------------------------------------------------------------ */
+interface LocalStorageContextType {
+  progress: LearningProgress;
+  setProgress: (updater: LearningProgress | ((prev: LearningProgress) => LearningProgress)) => void;
+  markWordLearned: (wordId: string, score: number) => void;
+  resetProgress: () => void;
+  updateSettings: (settings: Partial<LearningProgress['settings']>) => void;
+  getWordProgress: (wordId: string) => WordProgress | undefined;
+}
+
+const LocalStorageContext = createContext<LocalStorageContextType | null>(null);
+
+export function useLocalStorageContext(): LocalStorageContextType {
+  const ctx = useContext(LocalStorageContext);
+  if (!ctx) throw new Error('useLocalStorageContext must be used within LocalStorageProvider');
+  return ctx;
+}
+
+export const LocalStorageProvider = LocalStorageContext.Provider;

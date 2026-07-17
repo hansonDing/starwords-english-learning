@@ -1,13 +1,9 @@
-import type { ReactNode } from 'react';
+import { Outlet } from 'react-router';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import ParticleBackground from './ParticleBackground';
 
-interface LayoutProps {
-  children: ReactNode;
-}
-
-export default function Layout({ children }: LayoutProps) {
+export default function Layout() {
   return (
     <div className="relative min-h-[100dvh] flex flex-col overflow-hidden">
       {/* Particle Background */}
@@ -18,7 +14,7 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Main Content */}
       <main className="flex-1 relative z-10 pt-14">
-        {children}
+        <Outlet />
       </main>
 
       {/* Footer */}

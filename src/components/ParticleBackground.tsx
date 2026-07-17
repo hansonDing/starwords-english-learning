@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useState } from 'react';
 import { motion } from 'framer-motion';
 
 interface Particle {
@@ -12,7 +12,7 @@ interface Particle {
 }
 
 const ParticleBackground = memo(function ParticleBackground() {
-  const particles = useMemo<Particle[]>(() => {
+  const [particles] = useState<Particle[]>(() => {
     const count = 10;
     return Array.from({ length: count }, (_, i) => ({
       id: i,
@@ -23,7 +23,7 @@ const ParticleBackground = memo(function ParticleBackground() {
       opacity: 0.15 + Math.random() * 0.15,
       rotateDuration: 20 + Math.random() * 10,
     }));
-  }, []);
+  });
 
   return (
     <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">

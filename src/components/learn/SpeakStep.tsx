@@ -27,39 +27,22 @@ const SpeakStep = memo(function SpeakStep({
     prompts[Math.floor(Math.random() * prompts.length)]
   );
   const [recordingTime, setRecordingTime] = useState(0);
-  const [hasRecorded, setHasRecorded] = useState(false);
 
-  // Reset hasRecorded when word changes
+  // Timer effect — setState only inside interval callback, not in effect body
   useEffect(() => {
-    setHasRecorded(false);
-    setRecordingTime(0);
-  }, [word.id]);
-
-  // Recording timer
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (isRecording) {
-      setRecordingTime(0);
-      interval = setInterval(() => {
-        setRecordingTime((prev) => {
-          if (prev >= 4) {
-            // Auto stop at 5 seconds
-            onStopRecording();
-            return 0;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    }
+    if (!isRecording) return;
+    let count = 0;
+    const interval = setInterval(() => {
+      count += 1;
+      setRecordingTime(count);
+      if (count >= 4) {
+        onStopRecording();
+      }
+    }, 1000);
     return () => clearInterval(interval);
   }, [isRecording, onStopRecording]);
 
-  // Handle recording completion
-  useEffect(() => {
-    if (!isRecording && transcript && transcript.length > 0) {
-      setHasRecorded(true);
-    }
-  }, [isRecording, transcript]);
+  const hasRecorded = !isRecording && transcript.length > 0;
 
   const handleMicPress = useCallback(() => {
     if (isRecording) {
@@ -81,7 +64,7 @@ const SpeakStep = memo(function SpeakStep({
     return (
       <span className="font-nunito font-semibold text-xl sm:text-[28px] leading-relaxed text-[#F8F9FC] opacity-60">
         {parts.map((part, i) =>
-          regex.test(part) ? (
+          part.toLowerCase() === target.toLowerCase() ? (
             <span key={i} className="text-star-gold opacity-100">
               {part}
             </span>

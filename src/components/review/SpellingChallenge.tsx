@@ -18,10 +18,9 @@ interface Blank {
   status: BlankStatus;
 }
 
-export default function SpellingChallenge({ words, onComplete: _onComplete, voiceSpeed = 0.8 }: SpellingChallengeProps) {
+export default function SpellingChallenge({ words, onComplete, voiceSpeed = 0.8 }: SpellingChallengeProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [blanks, setBlanks] = useState<Blank[]>([]);
-  const [currentSlot, setCurrentSlot] = useState(0);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [hintUsed, setHintUsed] = useState(false);
@@ -33,42 +32,7 @@ export default function SpellingChallenge({ words, onComplete: _onComplete, voic
 
   const currentWord = words[currentIndex];
 
-  // Initialize blanks for current word
-  useEffect(() => {
-    if (currentWord) {
-      setBlanks(
-        currentWord.word.split('').map(() => ({ letter: '', status: 'empty' as BlankStatus }))
-      );
-      setCurrentSlot(0);
-      setIsCorrect(null);
-      setHintUsed(false);
-      setHintCooldown(false);
-      // Auto-play after a short delay
-      const timer = setTimeout(() => {
-        playWord();
-      }, 600);
-      return () => clearTimeout(timer);
-    }
-  }, [currentIndex, currentWord]);
-
-  // Physical keyboard support
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isCorrect !== null || !currentWord) return;
-
-      const key = e.key.toUpperCase();
-      if (/^[A-Z]$/.test(key)) {
-        handleKeyPress(key);
-      } else if (e.key === 'Backspace') {
-        handleBackspace();
-      } else if (e.key === 'Enter') {
-        handleSubmit();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [blanks, currentSlot, isCorrect, currentWord]);
+  /* ---- Callbacks (must be declared before effects that reference them) ---- */
 
   const playWord = useCallback(() => {
     if (!currentWord || isPlaying) return;
@@ -88,61 +52,49 @@ export default function SpellingChallenge({ words, onComplete: _onComplete, voic
 
   const handleKeyPress = useCallback((letter: string) => {
     if (isCorrect !== null) return;
-
     setBlanks((prev) => {
-      if (currentSlot >= prev.length) return prev;
+      const slot = prev.findIndex((b) => b.letter === '' || b.status === 'empty');
+      if (slot === -1) return prev;
       const newBlanks = [...prev];
-      newBlanks[currentSlot] = { letter, status: 'filled' };
+      newBlanks[slot] = { letter, status: 'filled' };
       return newBlanks;
     });
-
-    setCurrentSlot((prev) => prev + 1);
-  }, [currentSlot, isCorrect]);
+  }, [isCorrect]);
 
   const handleBackspace = useCallback(() => {
-    if (isCorrect !== null || currentSlot <= 0) return;
-
+    if (isCorrect !== null) return;
     setBlanks((prev) => {
+      const slot = prev.map((b, i) => ({ b, i })).reverse().find(({ b }) => b.letter !== '' && b.status !== 'empty')?.i ?? -1;
+      if (slot === -1) return prev;
       const newBlanks = [...prev];
-      newBlanks[currentSlot - 1] = { letter: '', status: 'empty' };
+      newBlanks[slot] = { letter: '', status: 'empty' };
       return newBlanks;
     });
-
-    setCurrentSlot((prev) => prev - 1);
-  }, [currentSlot, isCorrect]);
+  }, [isCorrect]);
 
   const handleHint = useCallback(() => {
     if (isCorrect !== null || hintUsed || hintCooldown || !currentWord) return;
-
-    // Find an empty slot and fill it with the correct letter
-    const emptyIndices = blanks
-      .map((b, i) => (b.status === 'empty' || b.letter === '' ? i : -1))
-      .filter((i) => i !== -1);
-
-    if (emptyIndices.length === 0) return;
-
-    const randomIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
-    const correctLetter = currentWord.word[randomIndex];
-
     setBlanks((prev) => {
+      const emptyIndices = prev
+        .map((b, i) => (b.status === 'empty' || b.letter === '' ? i : -1))
+        .filter((i) => i !== -1);
+      if (emptyIndices.length === 0) return prev;
+      const randomIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+      const correctLetter = currentWord.word[randomIndex];
       const newBlanks = [...prev];
       newBlanks[randomIndex] = { letter: correctLetter.toUpperCase(), status: 'filled' };
       return newBlanks;
     });
-
     setHintUsed(true);
     setHintCooldown(true);
     setTimeout(() => setHintCooldown(false), 3000);
-  }, [blanks, currentSlot, isCorrect, hintUsed, hintCooldown, currentWord]);
+  }, [isCorrect, hintUsed, hintCooldown, currentWord]);
 
   const handleSubmit = useCallback(() => {
     if (!currentWord || isCorrect !== null) return;
-
     const userWord = blanks.map((b) => b.letter).join('').toLowerCase();
     const correct = userWord === currentWord.word.toLowerCase();
-
     setIsCorrect(correct);
-
     if (correct) {
       setBlanks((prev) =>
         prev.map((b) => ({ ...b, status: 'correct' as BlankStatus }))
@@ -160,27 +112,71 @@ export default function SpellingChallenge({ words, onComplete: _onComplete, voic
       setShake(true);
       setTimeout(() => setShake(false), 400);
     }
-
     const score = correct ? (hintUsed ? 10 : 20) : 0;
     const newResult = { word: currentWord.word, correct, score };
-    setResults((prev) => [...prev, newResult]);
-
+    const nextResults = [...results, newResult];
+    setResults(nextResults);
     if (currentIndex >= words.length - 1) {
-      setTimeout(() => setShowComplete(true), 2000);
+      // Last word — defer completion screen to let user see feedback first
+      setTimeout(() => {
+        setShowComplete(true);
+        onComplete(nextResults);
+      }, 2000);
     }
-  }, [blanks, currentWord, isCorrect, currentIndex, words.length, hintUsed]);
+  }, [blanks, currentWord, isCorrect, currentIndex, words.length, hintUsed, results, onComplete]);
 
   const handleNext = useCallback(() => {
     if (currentIndex < words.length - 1) {
       setCurrentIndex((prev) => prev + 1);
+    } else {
+      // Last word — show completion screen immediately if user clicks before auto-timeout
+      setShowComplete(true);
+      onComplete(results);
     }
-  }, [currentIndex, words.length]);
+  }, [currentIndex, words.length, results, onComplete]);
 
   const handleRestart = useCallback(() => {
     setCurrentIndex(0);
     setResults([]);
     setShowComplete(false);
   }, []);
+
+  /* ---- Effects (declared after all callbacks they reference) ---- */
+
+  // Initialize blanks for current word — defer setState to next tick to avoid cascading render
+  useEffect(() => {
+    if (!currentWord) return;
+    const timer = setTimeout(() => {
+      setBlanks(
+        currentWord.word.split('').map(() => ({ letter: '', status: 'empty' as BlankStatus }))
+      );
+      setIsCorrect(null);
+      setHintUsed(false);
+      setHintCooldown(false);
+    }, 0);
+    const autoPlayTimer = setTimeout(() => playWord(), 600);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(autoPlayTimer);
+    };
+  }, [currentIndex, currentWord, playWord]);
+
+  // Physical keyboard support
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isCorrect !== null || !currentWord) return;
+      const key = e.key.toUpperCase();
+      if (/^[A-Z]$/.test(key)) {
+        handleKeyPress(key);
+      } else if (e.key === 'Backspace') {
+        handleBackspace();
+      } else if (e.key === 'Enter') {
+        handleSubmit();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCorrect, currentWord, handleKeyPress, handleBackspace, handleSubmit]);
 
   if (words.length === 0) {
     return (
