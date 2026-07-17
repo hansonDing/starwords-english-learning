@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ReviewCard from './ReviewCard';
 import { useSpeech } from '@/hooks/useSpeech';
-import { useLocalStorageContext } from '@/hooks/useLocalStorage';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 import type { Word } from '@/types';
 import { appAsset } from '@/lib/assets';
 
@@ -32,7 +32,7 @@ const swipePower = (offset: number, velocity: number) => {
 
 export default function CardCarousel({ words }: CardCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [filter, setFilterState] = useState<FilterType>('all');
+  const [filter, setFilter] = useState<FilterType>('all');
   const [direction, setDirection] = useState(0);
   const [showSwipeHint, setShowSwipeHint] = useState(true);
   const [flippedCard, setFlippedCard] = useState<string | null>(null);

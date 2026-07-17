@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { stableRange } from '@/lib/stableRandom';
 
@@ -13,10 +13,6 @@ const Waveform = memo(function Waveform({
   isRecording = false,
   barCount = 20,
 }: WaveformProps) {
-  const [randomOffsets] = useState(() =>
-    Array.from({ length: barCount }, () => Math.random() * 16)
-  );
-
   if (!isPlaying && !isRecording) return null;
 
   return (
