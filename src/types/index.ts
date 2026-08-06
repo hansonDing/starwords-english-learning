@@ -7,7 +7,10 @@ export interface Word {
   phraseMeaning: string;
   difficulty: number;
   week: number;
+  /** 单词发音（统一为 TTS 读单词本身） */
   audioUrl: string;
+  /** 例句朗读音频（本地 mp3 或 TTS 句子） */
+  phraseAudioUrl: string;
   imageUrl: string;
 }
 
@@ -59,6 +62,8 @@ export interface SpeechHook {
   resetTranscript: () => void;
   transcript: string;
   confidence: number;
+  /** 最近一次跟读的真实录音回放地址（无录音能力时为 null） */
+  recordingUrl: string | null;
   isSupported: boolean;
   error: string | null;
 }

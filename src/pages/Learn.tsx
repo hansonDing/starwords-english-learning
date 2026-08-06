@@ -100,12 +100,14 @@ export default function Learn() {
     if (!currentWord) return;
     setBrowserWarning(null);
     try {
-      await speech.speak(currentWord.audioUrl);
+      // 主播放：先读单词本身，再读整个例句，都与界面显示一致
+      await speech.speak('tts:' + currentWord.word, progress.settings.voiceSpeed);
+      await speech.speak(currentWord.phraseAudioUrl, progress.settings.voiceSpeed);
     } catch (err) {
       console.error('Audio play error:', err);
       setBrowserWarning('音频播放失败，请检查网络');
     }
-  }, [currentWord, speech]);
+  }, [currentWord, speech, progress.settings.voiceSpeed]);
 
   const handleNextStep = useCallback(() => {
     if (isTransitioning) return;
@@ -129,6 +131,11 @@ export default function Learn() {
 
   const handleStopRecording = useCallback(() => {
     speech.stopListening();
+  }, [speech]);
+
+  /* 重读：清除上一次的识别结果与录音，随时可以再来一次 */
+  const handleRetry = useCallback(() => {
+    speech.resetTranscript();
   }, [speech]);
 
   const handleCheckScore = useCallback(() => {
@@ -495,8 +502,10 @@ export default function Learn() {
                 word={currentWord}
                 isRecording={speech.state === 'recording'}
                 transcript={speech.transcript}
+                recordingUrl={speech.recordingUrl}
                 onStartRecording={handleStartRecording}
                 onStopRecording={handleStopRecording}
+                onRetry={handleRetry}
                 onScore={handleCheckScore}
               />
             </motion.div>

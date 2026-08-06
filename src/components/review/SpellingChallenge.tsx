@@ -23,7 +23,7 @@ function createBlanks(word?: Word): Blank[] {
   return word?.word.split('').map(() => ({ letter: '', status: 'empty' as BlankStatus })) ?? [];
 }
 
-export default function SpellingChallenge({ words, onComplete, voiceSpeed = 0.8 }: SpellingChallengeProps) {
+export default function SpellingChallenge({ words, onComplete, voiceSpeed = 0.6 }: SpellingChallengeProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [blanks, setBlanks] = useState<Blank[]>(() => createBlanks(words[0]));
   const [currentSlot, setCurrentSlot] = useState(0);

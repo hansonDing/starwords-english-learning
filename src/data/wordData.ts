@@ -3,8 +3,10 @@ import { appAsset } from '@/lib/assets';
 
 /* ------------------------------------------------------------------ */
 /*  词汇数据库 — 200 个儿童常用英语词汇                                */
-/*  分 40 周，每周 5 词。前 20 个保留本地图片和音频资源；新增词汇使用     */
-/*  浏览器 TTS 与 SVG 字母卡片兜底，避免缺图或缺音频。                   */
+/*  分 40 周，每周 5 词。单词发音统一使用浏览器 TTS（读单词本身，       */
+/*  语速可调）；前 20 个词的 mp3 音频实为例句朗读，仅供句子拓展         */
+/*  使用。第 3 周 mp3 与词条错位，不启用。新增词汇使用 SVG 字母卡片     */
+/*  兜底，避免缺图。                                                   */
 /* ------------------------------------------------------------------ */
 
 interface WordEntry {
@@ -102,8 +104,8 @@ const WORD_ENTRIES: WordEntry[] = [
     "word": "Bird",
     "phonetic": "/bɜːrd/",
     "meaning": "鸟",
-    "phrase": "The bird can fly.",
-    "phraseMeaning": "鸟会飞。",
+    "phrase": "The blue bird can fly.",
+    "phraseMeaning": "蓝色的鸟会飞。",
     "difficulty": 1,
     "week": 2,
     "imageName": "bird"
@@ -113,8 +115,8 @@ const WORD_ENTRIES: WordEntry[] = [
     "word": "Fish",
     "phonetic": "/fɪʃ/",
     "meaning": "鱼",
-    "phrase": "The fish swims in water.",
-    "phraseMeaning": "鱼在水里游。",
+    "phrase": "The fish can swim.",
+    "phraseMeaning": "鱼会游。",
     "difficulty": 1,
     "week": 2,
     "imageName": "fish"
@@ -124,8 +126,8 @@ const WORD_ENTRIES: WordEntry[] = [
     "word": "Rabbit",
     "phonetic": "/ˈræb.ɪt/",
     "meaning": "兔子",
-    "phrase": "The rabbit has long ears.",
-    "phraseMeaning": "兔子有长耳朵。",
+    "phrase": "The rabbit can jump.",
+    "phraseMeaning": "兔子会跳。",
     "difficulty": 2,
     "week": 2,
     "imageName": "rabbit"
@@ -190,8 +192,8 @@ const WORD_ENTRIES: WordEntry[] = [
     "word": "Sun",
     "phonetic": "/sʌn/",
     "meaning": "太阳",
-    "phrase": "The sun is warm.",
-    "phraseMeaning": "太阳很温暖。",
+    "phrase": "The sun is shining.",
+    "phraseMeaning": "太阳当空照。",
     "difficulty": 1,
     "week": 4,
     "imageName": "sun"
@@ -2222,7 +2224,14 @@ const WORD_ENTRIES: WordEntry[] = [
   }
 ];
 
-const LOCAL_AUDIO_WORD_COUNT = 20;
+/* 前 20 个词的 mp3 音频实为例句朗读（经转录核对），单词发音统一走 TTS，
+   保证孩子听到的是单词本身。第 3 周音频与词条错位，排除在外。 */
+const PHRASE_AUDIO_IDS = new Set([
+  'w1-1', 'w1-2', 'w1-3', 'w1-4', 'w1-5',
+  'w2-1', 'w2-2', 'w2-3', 'w2-4', 'w2-5',
+  'w3-4',
+  'w4-1', 'w4-2', 'w4-3', 'w4-4', 'w4-5',
+]);
 
 function placeholderImage(word: string): string {
   const initials = word.slice(0, 2).toUpperCase();
@@ -2239,7 +2248,7 @@ function placeholderImage(word: string): string {
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 
-export const VOCABULARY_DATA: Word[] = WORD_ENTRIES.map((entry, index) => ({
+export const VOCABULARY_DATA: Word[] = WORD_ENTRIES.map((entry) => ({
   id: entry.id,
   word: entry.word,
   phonetic: entry.phonetic,
@@ -2248,9 +2257,10 @@ export const VOCABULARY_DATA: Word[] = WORD_ENTRIES.map((entry, index) => ({
   phraseMeaning: entry.phraseMeaning,
   difficulty: entry.difficulty,
   week: entry.week,
-  audioUrl: index < LOCAL_AUDIO_WORD_COUNT
+  audioUrl: 'tts:' + entry.word,
+  phraseAudioUrl: PHRASE_AUDIO_IDS.has(entry.id)
     ? appAsset('/audio/' + entry.id + '.mp3')
-    : 'tts:' + entry.word,
+    : 'tts:' + entry.phrase,
   imageUrl: entry.imageName
     ? appAsset('/images/words/' + entry.imageName + '.png')
     : placeholderImage(entry.word),

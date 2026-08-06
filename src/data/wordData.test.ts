@@ -20,4 +20,12 @@ describe('VOCABULARY_DATA', () => {
       );
     }
   });
+
+  test('word audio always speaks the word itself via TTS', () => {
+    for (const word of VOCABULARY_DATA) {
+      // 防止再次出现“播放音频读的是例句/其他词”导致音画不匹配
+      expect(word.audioUrl).toBe('tts:' + word.word);
+      expect(word.phraseAudioUrl.length).toBeGreaterThan(0);
+    }
+  });
 });

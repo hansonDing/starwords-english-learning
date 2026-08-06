@@ -219,7 +219,7 @@ const ListenStep = memo(function ListenStep({
         <Waveform isPlaying={isPlaying} />
 
         <span className="text-dark-gray font-noto-sc text-xs">
-          {isPlaying ? '正在播放...' : '点击播放发音'}
+          {isPlaying ? '正在播放...' : '点击听单词和句子'}
         </span>
       </motion.div>
 

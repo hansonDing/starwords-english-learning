@@ -5,6 +5,9 @@ const STORAGE_KEY = 'starwords-progress';
 const listeners = new Set<() => void>();
 let progressSnapshot: LearningProgress | null = null;
 
+/* 旧默认语速：仍为该值的存量设置视为未手动调整过，迁移到新默认值 */
+const LEGACY_VOICE_SPEED = 0.8;
+
 export const DEFAULT_PROGRESS: LearningProgress = {
   currentWeek: 1,
   words: [],
@@ -12,7 +15,7 @@ export const DEFAULT_PROGRESS: LearningProgress = {
   lastLearnedDate: null,
   achievements: [],
   settings: {
-    voiceSpeed: 0.8,
+    voiceSpeed: 0.6,
     difficulty: 'easy',
   },
 };
@@ -22,10 +25,15 @@ function loadProgress(): LearningProgress {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PROGRESS };
     const parsed = JSON.parse(raw) as LearningProgress;
+    const settings = { ...DEFAULT_PROGRESS.settings, ...parsed.settings };
+    // 旧默认语速对儿童偏快，未手动调整过的用户跟随新默认值
+    if (settings.voiceSpeed === LEGACY_VOICE_SPEED) {
+      settings.voiceSpeed = DEFAULT_PROGRESS.settings.voiceSpeed;
+    }
     return {
       ...DEFAULT_PROGRESS,
       ...parsed,
-      settings: { ...DEFAULT_PROGRESS.settings, ...parsed.settings },
+      settings,
     };
   } catch {
     return { ...DEFAULT_PROGRESS };

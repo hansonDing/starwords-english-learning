@@ -87,7 +87,7 @@ export default function Progress() {
   }, [progress.words]);
 
   const handlePlayWord = (audioUrl: string) => {
-    speak(audioUrl);
+    speak(audioUrl, progress.settings.voiceSpeed);
   };
 
   return (

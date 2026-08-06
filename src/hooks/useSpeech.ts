@@ -11,9 +11,72 @@ export function useSpeech(): SpeechHook {
   const [transcript, setTranscript] = useState('');
   const [confidence, setConfidence] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  /* 录音（MediaRecorder）：与语音识别并行，用于回放孩子自己的声音 */
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+
+  const clearRecordingUrl = useCallback(() => {
+    setRecordingUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  }, []);
+
+  const startAudioCapture = useCallback(() => {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      return;
+    }
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then((stream) => {
+        mediaStreamRef.current = stream;
+        audioChunksRef.current = [];
+        const recorder = new MediaRecorder(stream);
+        mediaRecorderRef.current = recorder;
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunksRef.current.push(e.data);
+        };
+        recorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          if (audioChunksRef.current.length > 0) {
+            const blob = new Blob(audioChunksRef.current, {
+              type: recorder.mimeType || 'audio/webm',
+            });
+            setRecordingUrl((prev) => {
+              if (prev) URL.revokeObjectURL(prev);
+              return URL.createObjectURL(blob);
+            });
+          }
+          mediaRecorderRef.current = null;
+          mediaStreamRef.current = null;
+        };
+        recorder.start();
+      })
+      .catch(() => {
+        /* 录音不可用不影响语音识别主流程 */
+      });
+  }, []);
+
+  const stopAudioCapture = useCallback(() => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {
+        /* ignore */
+      }
+    }
+  }, []);
 
   /* 浏览器语音识别支持检测 */
   const isSupported =
@@ -51,7 +114,7 @@ export function useSpeech(): SpeechHook {
 
           const utterance = new SpeechSynthesisUtterance(text);
           utterance.lang = 'en-US';
-          utterance.rate = 0.7;
+          utterance.rate = speed ?? 0.6;
           utterance.pitch = 1;
           utterance.volume = 1;
 
@@ -79,11 +142,17 @@ export function useSpeech(): SpeechHook {
         setError(null);
 
         const audio = new Audio(audioUrl);
-        audio.playbackRate = speed ?? 0.8; // 默认 0.8，可由调用方传入用户设置
+        const rate = speed ?? 0.6; // 默认 0.6（儿童友好语速），可由调用方传入用户设置
+        // 注意：HTML 规范中 load() 会把 playbackRate 重置为 defaultPlaybackRate，
+        // 两者必须同时设置，否则语速调节不生效
+        audio.defaultPlaybackRate = rate;
+        audio.playbackRate = rate;
         audioRef.current = audio;
 
         audio.onloadeddata = () => {
           console.log('[Audio] loaded, duration:', audio.duration);
+          // 双保险：部分浏览器 load 后仍会重置语速
+          audio.playbackRate = rate;
         };
 
         audio.onplay = () => {
@@ -199,11 +268,12 @@ export function useSpeech(): SpeechHook {
     try {
       recognition.start();
       recognitionRef.current = recognition;
+      startAudioCapture();
     } catch {
       setError('启动录音失败');
       setState('idle');
     }
-  }, [browserName, isSupported]);
+  }, [browserName, isSupported, startAudioCapture]);
 
   /* ---- STT：停止录音 ---- */
   const stopListening = useCallback(() => {
@@ -211,20 +281,23 @@ export function useSpeech(): SpeechHook {
       try { recognitionRef.current.stop(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
+    stopAudioCapture();
     setState('idle');
-  }, []);
+  }, [stopAudioCapture]);
 
-  /* ---- 重置录音状态（切换单词时调用） ---- */
+  /* ---- 重置录音状态（切换单词或重读时调用） ---- */
   const resetTranscript = useCallback(() => {
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
+    stopAudioCapture();
+    clearRecordingUrl();
     setTranscript('');
     setConfidence(0);
     setError(null);
     setState('idle');
-  }, []);
+  }, [stopAudioCapture, clearRecordingUrl]);
 
   /* 清理 */
   useEffect(() => {
@@ -236,6 +309,11 @@ export function useSpeech(): SpeechHook {
         audioRef.current.pause();
         audioRef.current.src = '';
       }
+      const recorder = mediaRecorderRef.current;
+      if (recorder && recorder.state !== 'inactive') {
+        try { recorder.stop(); } catch { /* ignore */ }
+      }
+      mediaStreamRef.current?.getTracks().forEach((t) => t.stop());
       window.speechSynthesis?.cancel();
     };
   }, []);
@@ -248,6 +326,7 @@ export function useSpeech(): SpeechHook {
     resetTranscript,
     transcript,
     confidence,
+    recordingUrl,
     isSupported,
     error,
   };

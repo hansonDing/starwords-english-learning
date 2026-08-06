@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback, memo } from 'react';
+import { useState, useEffect, useCallback, useRef, memo } from 'react';
 import { motion } from 'framer-motion';
-import { Mic, Check, Circle } from 'lucide-react';
+import { Mic, Circle, Play, Square } from 'lucide-react';
 import type { Word } from '@/types';
 import Waveform from './Waveform';
 
@@ -8,8 +8,12 @@ interface SpeakStepProps {
   word: Word;
   isRecording: boolean;
   transcript: string;
+  /** 最近一次跟读的录音回放地址，无则为 null */
+  recordingUrl: string | null;
   onStartRecording: () => void;
   onStopRecording: () => void;
+  /** 重读：清除上一次识别与录音 */
+  onRetry: () => void;
   onScore: () => void;
 }
 
@@ -19,15 +23,49 @@ const SpeakStep = memo(function SpeakStep({
   word,
   isRecording,
   transcript,
+  recordingUrl,
   onStartRecording,
   onStopRecording,
+  onRetry,
   onScore,
 }: SpeakStepProps) {
   const [prompt] = useState(() =>
     prompts[Math.floor(Math.random() * prompts.length)]
   );
   const [recordingTime, setRecordingTime] = useState(0);
-  const hasRecorded = !isRecording && transcript.length > 0;
+  const hasRecorded = !isRecording && (transcript.length > 0 || !!recordingUrl);
+
+  /* 回放孩子自己的录音 */
+  const [playingMyVoice, setPlayingMyVoice] = useState(false);
+  const myVoiceRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopMyVoice = useCallback(() => {
+    if (myVoiceRef.current) {
+      myVoiceRef.current.pause();
+      myVoiceRef.current.src = '';
+      myVoiceRef.current = null;
+    }
+    setPlayingMyVoice(false);
+  }, []);
+
+  const handlePlayMyVoice = useCallback(() => {
+    if (!recordingUrl) return;
+    if (playingMyVoice) {
+      stopMyVoice();
+      return;
+    }
+    const audio = new Audio(recordingUrl);
+    myVoiceRef.current = audio;
+    audio.onended = () => setPlayingMyVoice(false);
+    audio.onerror = () => setPlayingMyVoice(false);
+    audio
+      .play()
+      .then(() => setPlayingMyVoice(true))
+      .catch(() => setPlayingMyVoice(false));
+  }, [recordingUrl, playingMyVoice, stopMyVoice]);
+
+  // 组件卸载时停止回放
+  useEffect(() => stopMyVoice, [stopMyVoice]);
 
   // Recording timer
   useEffect(() => {
@@ -48,15 +86,19 @@ const SpeakStep = memo(function SpeakStep({
   }, [isRecording, onStopRecording]);
 
   const handleMicPress = useCallback(() => {
+    stopMyVoice();
     if (isRecording) {
       onStopRecording();
     } else if (hasRecorded) {
-      onScore();
+      // 已录过一次：点击麦克风 = 重读（无论读得怎么样都可以再来一次）
+      setRecordingTime(0);
+      onRetry();
+      onStartRecording();
     } else {
       setRecordingTime(0);
       onStartRecording();
     }
-  }, [isRecording, hasRecorded, onStartRecording, onStopRecording, onScore]);
+  }, [isRecording, hasRecorded, onStartRecording, onStopRecording, onRetry, stopMyVoice]);
 
   // Highlight target word in phrase
   const renderPhrase = () => {
@@ -180,9 +222,7 @@ const SpeakStep = memo(function SpeakStep({
 
           {/* Icon */}
           <div className="relative z-10">
-            {hasRecorded && !isRecording ? (
-              <Check size={32} className="text-white" strokeWidth={3} />
-            ) : isRecording ? (
+            {isRecording ? (
               <Circle size={28} className="text-white" strokeWidth={3} />
             ) : (
               <Mic size={32} className="text-white" />
@@ -200,7 +240,7 @@ const SpeakStep = memo(function SpeakStep({
           {isRecording
             ? `正在听... ${5 - recordingTime}秒`
             : hasRecorded
-            ? '点击按钮查看评分'
+            ? '点击麦克风可以重读，读好了就去看评分!'
             : '点击麦克风按钮，大声读出单词!'}
         </motion.p>
 
@@ -234,23 +274,55 @@ const SpeakStep = memo(function SpeakStep({
         )}
       </motion.div>
 
-      {/* Check Score Button */}
+      {/* Action Buttons: 听自己的声音 / 查看评分 */}
       {hasRecorded && !isRecording && (
-        <motion.button
-          onClick={onScore}
-          className="mt-8 px-8 py-3.5 rounded-full font-noto-sc font-bold text-base text-white cursor-pointer"
-          style={{
-            background: 'linear-gradient(135deg, #7B68EE 0%, #6B5CD6 100%)',
-            boxShadow: '0 4px 16px rgba(123, 104, 238, 0.3)',
-          }}
+        <motion.div
+          className="mt-8 flex flex-col items-center gap-3"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.4 }}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
         >
-          查看我的评分 →
-        </motion.button>
+          {recordingUrl && (
+            <motion.button
+              onClick={handlePlayMyVoice}
+              className="flex items-center gap-2 px-6 py-2.5 rounded-full font-noto-sc font-bold text-sm cursor-pointer"
+              style={{
+                background: playingMyVoice
+                  ? 'rgba(52, 211, 153, 0.25)'
+                  : 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(52, 211, 153, 0.4)',
+                color: '#6EE7B7',
+              }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              {playingMyVoice ? (
+                <>
+                  <Square size={16} />
+                  停止播放
+                </>
+              ) : (
+                <>
+                  <Play size={16} />
+                  听听我的声音
+                </>
+              )}
+            </motion.button>
+          )}
+
+          <motion.button
+            onClick={onScore}
+            className="px-8 py-3.5 rounded-full font-noto-sc font-bold text-base text-white cursor-pointer"
+            style={{
+              background: 'linear-gradient(135deg, #7B68EE 0%, #6B5CD6 100%)',
+              boxShadow: '0 4px 16px rgba(123, 104, 238, 0.3)',
+            }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            读好了，查看我的评分 →
+          </motion.button>
+        </motion.div>
       )}
     </div>
   );
