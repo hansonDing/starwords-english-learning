@@ -12,6 +12,7 @@ export function useSpeech(): SpeechHook {
   const [confidence, setConfidence] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -21,6 +22,51 @@ export function useSpeech(): SpeechHook {
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
+  /* 本地离线识别兜底：浏览器语音识别不可用时转写录音 */
+  const recognitionEndedRef = useRef(false);
+  const hasFinalResultRef = useRef(false);
+  const pendingBlobRef = useRef<Blob | null>(null);
+  const attemptIdRef = useRef(0);
+
+  const runLocalTranscription = useCallback(async () => {
+    const blob = pendingBlobRef.current;
+    if (!blob) return;
+    pendingBlobRef.current = null;
+    const attemptId = attemptIdRef.current;
+    setIsTranscribing(true);
+    setState('scoring');
+    try {
+      const { transcribeAudioBlob } = await import('@/lib/localTranscriber');
+      const text = await transcribeAudioBlob(blob);
+      if (attemptIdRef.current !== attemptId) return; // 已重读/切词，丢弃过期结果
+      if (text) {
+        setTranscript(text);
+        setError(null);
+      } else {
+        setError('没有听清你的声音，请再读一次');
+      }
+    } catch (err) {
+      console.error('[LocalTranscribe] failed:', err);
+      if (attemptIdRef.current !== attemptId) return;
+      setError('离线识别加载失败，请检查网络后重试');
+    } finally {
+      if (attemptIdRef.current === attemptId) {
+        setIsTranscribing(false);
+        setState('idle');
+      }
+    }
+  }, []);
+
+  const maybeTranscribe = useCallback(() => {
+    if (
+      recognitionEndedRef.current &&
+      pendingBlobRef.current &&
+      !hasFinalResultRef.current
+    ) {
+      void runLocalTranscription();
+    }
+  }, [runLocalTranscription]);
+
   const clearRecordingUrl = useCallback(() => {
     setRecordingUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -28,15 +74,15 @@ export function useSpeech(): SpeechHook {
     });
   }, []);
 
-  const startAudioCapture = useCallback(() => {
+  const startAudioCapture = useCallback((): Promise<void> => {
     if (
       typeof navigator === 'undefined' ||
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === 'undefined'
     ) {
-      return;
+      return Promise.resolve();
     }
-    navigator.mediaDevices
+    return navigator.mediaDevices
       .getUserMedia({ audio: true })
       .then((stream) => {
         mediaStreamRef.current = stream;
@@ -56,6 +102,8 @@ export function useSpeech(): SpeechHook {
               if (prev) URL.revokeObjectURL(prev);
               return URL.createObjectURL(blob);
             });
+            pendingBlobRef.current = blob;
+            maybeTranscribe();
           }
           mediaRecorderRef.current = null;
           mediaStreamRef.current = null;
@@ -65,8 +113,7 @@ export function useSpeech(): SpeechHook {
       .catch(() => {
         /* 录音不可用不影响语音识别主流程 */
       });
-  }, []);
-
+  }, [maybeTranscribe]);
   const stopAudioCapture = useCallback(() => {
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state !== 'inactive') {
@@ -82,14 +129,6 @@ export function useSpeech(): SpeechHook {
   const isSupported =
     typeof window !== 'undefined' &&
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
-
-  /* 获取浏览器名称 */
-  const browserName = typeof navigator !== 'undefined'
-    ? (navigator.userAgent.includes('Edg/') ? 'Edge'
-      : navigator.userAgent.includes('Chrome/') ? 'Chrome'
-      : navigator.userAgent.includes('Safari/') ? 'Safari'
-      : 'unknown')
-    : 'unknown';
 
   /* ---- TTS：播放本地音频文件 ---- */
   const speak = useCallback(
@@ -199,9 +238,16 @@ export function useSpeech(): SpeechHook {
       try { recognitionRef.current.stop(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
+    attemptIdRef.current += 1;
+    recognitionEndedRef.current = false;
+    hasFinalResultRef.current = false;
+    pendingBlobRef.current = null;
 
     if (!isSupported) {
-      setError(`当前浏览器（${browserName}）不支持语音识别。请用 Chrome 或 Edge 浏览器打开。如果是在预览窗口内，请点击右上角"打开浏览器"用独立窗口访问。`);
+      // 不支持在线识别：仍然录音，录音结束后走本地离线识别
+      setError('当前浏览器不支持在线语音识别，将使用本地离线识别');
+      recognitionEndedRef.current = true;
+      startAudioCapture();
       return;
     }
 
@@ -209,7 +255,9 @@ export function useSpeech(): SpeechHook {
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognitionAPI) {
-      setError('浏览器不支持语音识别');
+      setError('浏览器不支持语音识别，将使用本地离线识别');
+      recognitionEndedRef.current = true;
+      startAudioCapture();
       return;
     }
 
@@ -238,8 +286,12 @@ export function useSpeech(): SpeechHook {
           interimTranscript += result[0].transcript;
         }
       }
-      if (interimTranscript) setTranscript(interimTranscript);
-      if (finalTranscript) setTranscript(finalTranscript);
+      if (finalTranscript) {
+        hasFinalResultRef.current = true;
+        setTranscript(finalTranscript);
+      } else if (interimTranscript) {
+        setTranscript(interimTranscript);
+      }
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
@@ -262,18 +314,27 @@ export function useSpeech(): SpeechHook {
 
     recognition.onend = () => {
       recognitionRef.current = null;
+      recognitionEndedRef.current = true;
       setState('idle');
+      maybeTranscribe();
     };
 
-    try {
-      recognition.start();
-      recognitionRef.current = recognition;
-      startAudioCapture();
-    } catch {
-      setError('启动录音失败');
-      setState('idle');
-    }
-  }, [browserName, isSupported, startAudioCapture]);
+    /* Chrome 已知行为：语音识别运行期间再调用 getUserMedia 抢占麦克风，
+       会导致识别立即中止（aborted）。因此必须先启动录音（获取麦克风），
+       再启动识别；录音失败不影响识别主流程。 */
+    const beginRecognition = () => {
+      try {
+        recognition.start();
+        recognitionRef.current = recognition;
+      } catch {
+        setError('启动录音失败');
+        setState('idle');
+      }
+    };
+    // 麦克风获取最多等待 3 秒，避免权限弹窗未处理时识别迟迟不启动
+    const micWait = new Promise<void>((resolve) => setTimeout(resolve, 3000));
+    void Promise.race([startAudioCapture(), micWait]).then(beginRecognition, beginRecognition);
+  }, [isSupported, startAudioCapture, maybeTranscribe]);
 
   /* ---- STT：停止录音 ---- */
   const stopListening = useCallback(() => {
@@ -287,15 +348,20 @@ export function useSpeech(): SpeechHook {
 
   /* ---- 重置录音状态（切换单词或重读时调用） ---- */
   const resetTranscript = useCallback(() => {
+    attemptIdRef.current += 1;
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
     stopAudioCapture();
     clearRecordingUrl();
+    recognitionEndedRef.current = false;
+    hasFinalResultRef.current = false;
+    pendingBlobRef.current = null;
     setTranscript('');
     setConfidence(0);
     setError(null);
+    setIsTranscribing(false);
     setState('idle');
   }, [stopAudioCapture, clearRecordingUrl]);
 
@@ -327,6 +393,7 @@ export function useSpeech(): SpeechHook {
     transcript,
     confidence,
     recordingUrl,
+    isTranscribing,
     isSupported,
     error,
   };

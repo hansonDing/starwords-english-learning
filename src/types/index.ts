@@ -64,6 +64,8 @@ export interface SpeechHook {
   confidence: number;
   /** 最近一次跟读的真实录音回放地址（无录音能力时为 null） */
   recordingUrl: string | null;
+  /** 正在执行本地离线识别（Whisper） */
+  isTranscribing: boolean;
   isSupported: boolean;
   error: string | null;
 }

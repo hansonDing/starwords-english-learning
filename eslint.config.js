@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', '.harness-run']),
+  globalIgnores(['dist', '.harness-run', '.qoder']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

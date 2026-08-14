@@ -7,6 +7,7 @@ import Waveform from './Waveform';
 interface SpeakStepProps {
   word: Word;
   isRecording: boolean;
+  isTranscribing: boolean;
   transcript: string;
   /** 最近一次跟读的录音回放地址，无则为 null */
   recordingUrl: string | null;
@@ -22,6 +23,7 @@ const prompts = ['跟我一起读!', '大声读出来!', '你来试试!'];
 const SpeakStep = memo(function SpeakStep({
   word,
   isRecording,
+  isTranscribing,
   transcript,
   recordingUrl,
   onStartRecording,
@@ -33,7 +35,8 @@ const SpeakStep = memo(function SpeakStep({
     prompts[Math.floor(Math.random() * prompts.length)]
   );
   const [recordingTime, setRecordingTime] = useState(0);
-  const hasRecorded = !isRecording && (transcript.length > 0 || !!recordingUrl);
+  const hasRecorded =
+    !isRecording && !isTranscribing && (transcript.length > 0 || !!recordingUrl);
 
   /* 回放孩子自己的录音 */
   const [playingMyVoice, setPlayingMyVoice] = useState(false);
@@ -67,22 +70,17 @@ const SpeakStep = memo(function SpeakStep({
   // 组件卸载时停止回放
   useEffect(() => stopMyVoice, [stopMyVoice]);
 
-  // Recording timer
+  // Recording timer（显示倒计时 + 5 秒自动停止，副作用不放在 setState 更新函数里）
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (isRecording) {
-      interval = setInterval(() => {
-        setRecordingTime((prev) => {
-          if (prev >= 4) {
-            // Auto stop at 5 seconds
-            onStopRecording();
-            return prev;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(interval);
+    if (!isRecording) return;
+    const interval = setInterval(() => {
+      setRecordingTime((prev) => Math.min(prev + 1, 5));
+    }, 1000);
+    const stopTimer = setTimeout(() => onStopRecording(), 5000);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(stopTimer);
+    };
   }, [isRecording, onStopRecording]);
 
   const handleMicPress = useCallback(() => {
@@ -93,7 +91,8 @@ const SpeakStep = memo(function SpeakStep({
       // 已录过一次：点击麦克风 = 重读（无论读得怎么样都可以再来一次）
       setRecordingTime(0);
       onRetry();
-      onStartRecording();
+      // Chrome 中停止识别后立即重新启动会失败，需留出间隔
+      setTimeout(() => onStartRecording(), 300);
     } else {
       setRecordingTime(0);
       onStartRecording();
@@ -239,6 +238,8 @@ const SpeakStep = memo(function SpeakStep({
         >
           {isRecording
             ? `正在听... ${5 - recordingTime}秒`
+            : isTranscribing
+            ? '正在识别你读的内容...'
             : hasRecorded
             ? '点击麦克风可以重读，读好了就去看评分!'
             : '点击麦克风按钮，大声读出单词!'}
@@ -269,6 +270,39 @@ const SpeakStep = memo(function SpeakStep({
             <p className="text-emerald-green font-noto-sc text-xs mb-1">识别到的内容:</p>
             <p className="text-soft-white font-nunito text-base">
               {transcript || '（未识别到语音）'}
+            </p>
+          </motion.div>
+        )}
+
+        {/* 本地离线识别进行中 */}
+        {isTranscribing && (
+          <motion.div
+            className="mt-2 p-3 rounded-xl text-center"
+            style={{ backgroundColor: 'rgba(123, 104, 238, 0.12)', border: '1px solid rgba(123, 104, 238, 0.35)' }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <p className="font-noto-sc text-xs" style={{ color: '#B8A9F5' }}>
+              首次识别需加载离线模型（约 40MB），请稍等...
+            </p>
+          </motion.div>
+        )}
+
+        {/* 录到了声音但识别为空：明确提示，避免静默进入 0 分评分 */}
+        {hasRecorded && !transcript && !isRecording && (
+          <motion.div
+            className="mt-2 p-3 rounded-xl text-center"
+            style={{ backgroundColor: 'rgba(255, 193, 7, 0.12)', border: '1px solid rgba(255, 193, 7, 0.35)' }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <p className="font-noto-sc text-xs" style={{ color: '#FFC107' }}>
+              没有听清你的声音，评分可能是 0 分哦！
+            </p>
+            <p className="font-noto-sc text-xs mt-1" style={{ color: 'rgba(255, 255, 255, 0.55)' }}>
+              可以点麦克风再读一次；如果在预览窗口里，请用独立的 Chrome/Edge 浏览器打开
             </p>
           </motion.div>
         )}

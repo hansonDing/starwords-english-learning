@@ -95,6 +95,18 @@ export default function Learn() {
     // 改在 handleNextWord 和 handleTryAgain 中手动调用
   }, [currentWordIndex]);
 
+  /* 后台预热离线识别模型：孩子在聆听环节花的时间足够模型加载完成 */
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      import('@/lib/localTranscriber')
+        .then((m) => m.preloadTranscriber())
+        .catch(() => {
+          /* 预热失败不影响主流程，跟读时会重试 */
+        });
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
   /* ---- Handlers ---- */
   const handlePlayAudio = useCallback(async () => {
     if (!currentWord) return;
@@ -140,6 +152,7 @@ export default function Learn() {
 
   const handleCheckScore = useCallback(() => {
     if (!currentWord) return;
+    if (speech.isTranscribing) return; // 本地离线识别还没出结果，先不评分
 
     // Calculate score from transcript
     const transcript = speech.transcript;
@@ -155,7 +168,7 @@ export default function Learn() {
     if (auth.isLoggedIn && result.score > 0) {
       auth.updateUserScore(result.score);
     }
-  }, [currentWord, speech.transcript, handleNextStep, auth]);
+  }, [currentWord, speech.transcript, speech.isTranscribing, handleNextStep, auth]);
 
   const handleTryAgain = useCallback(() => {
     setStepDirection(-1);
@@ -501,6 +514,7 @@ export default function Learn() {
               <SpeakStep
                 word={currentWord}
                 isRecording={speech.state === 'recording'}
+                isTranscribing={speech.isTranscribing}
                 transcript={speech.transcript}
                 recordingUrl={speech.recordingUrl}
                 onStartRecording={handleStartRecording}
