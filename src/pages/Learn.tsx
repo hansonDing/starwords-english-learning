@@ -134,10 +134,8 @@ export default function Learn() {
 
   const handleStartRecording = useCallback(() => {
     setBrowserWarning(null);
-    if (!speech.isSupported) {
-      setBrowserWarning('您的浏览器不支持语音识别（推荐 Chrome、Edge、Safari）');
-      return;
-    }
+    // 不在这里拦截：不支持在线识别的浏览器（如 Firefox）由
+    // useSpeech.startListening 内部走本地离线识别兜底（MediaRecorder + Whisper）
     speech.startListening();
   }, [speech]);
 
@@ -456,7 +454,7 @@ export default function Learn() {
               </p>
               {!speech.isSupported && (
                 <p className="text-dark-gray font-noto-sc text-xs mt-1">
-                  语音识别支持 Chrome、Edge、Safari（iOS 17.4+）浏览器
+                  当前浏览器不支持在线语音识别，将使用本地离线识别（首次加载稍慢）
                 </p>
               )}
             </div>

@@ -130,6 +130,13 @@ export function useSpeech(): SpeechHook {
     typeof window !== 'undefined' &&
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
+  /* 录音能力：离线兜底与录音回放都依赖 getUserMedia + MediaRecorder，
+     两者要求安全上下文（HTTPS 或 localhost） */
+  const canRecord =
+    typeof navigator !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia &&
+    typeof MediaRecorder !== 'undefined';
+
   /* ---- TTS：播放本地音频文件 ---- */
   const speak = useCallback(
     (audioUrl: string, speed?: number): Promise<void> => {
@@ -244,10 +251,17 @@ export function useSpeech(): SpeechHook {
     pendingBlobRef.current = null;
 
     if (!isSupported) {
-      // 不支持在线识别：仍然录音，录音结束后走本地离线识别
+      // 不支持在线识别（如 Firefox）：仍然录音，录音结束后走本地离线识别
+      if (!canRecord) {
+        setError(
+          '当前浏览器既不支持在线语音识别，也无法录音，请改用 Chrome 或 Edge，并确认通过 https:// 或 localhost 访问'
+        );
+        return;
+      }
       setError('当前浏览器不支持在线语音识别，将使用本地离线识别');
       recognitionEndedRef.current = true;
-      startAudioCapture();
+      setState('recording');
+      void startAudioCapture();
       return;
     }
 
@@ -257,7 +271,8 @@ export function useSpeech(): SpeechHook {
     if (!SpeechRecognitionAPI) {
       setError('浏览器不支持语音识别，将使用本地离线识别');
       recognitionEndedRef.current = true;
-      startAudioCapture();
+      setState('recording');
+      void startAudioCapture();
       return;
     }
 
@@ -334,7 +349,7 @@ export function useSpeech(): SpeechHook {
     // 麦克风获取最多等待 3 秒，避免权限弹窗未处理时识别迟迟不启动
     const micWait = new Promise<void>((resolve) => setTimeout(resolve, 3000));
     void Promise.race([startAudioCapture(), micWait]).then(beginRecognition, beginRecognition);
-  }, [isSupported, startAudioCapture, maybeTranscribe]);
+  }, [isSupported, canRecord, startAudioCapture, maybeTranscribe]);
 
   /* ---- STT：停止录音 ---- */
   const stopListening = useCallback(() => {
